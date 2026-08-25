@@ -1,0 +1,318 @@
+\begin{thebibliography}{42}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Abdin et~al.(2024)]{abdin2024phi4}
+Marah Abdin et~al.
+\newblock Phi-4 technical report.
+\newblock \emph{arXiv preprint arXiv:2412.08905}, 2024.
+
+\bibitem[Aitchison(1982)]{aitchison1982}
+John Aitchison.
+\newblock The statistical analysis of compositional data.
+\newblock \emph{Journal of the Royal Statistical Society: Series B},
+  44\penalty0 (2):\penalty0 139--160, 1982.
+
+\bibitem[Benjamini and Hochberg(1995)]{benjamini1995}
+Yoav Benjamini and Yosef Hochberg.
+\newblock Controlling the false discovery rate: a practical and powerful
+  approach to multiple testing.
+\newblock \emph{Journal of the Royal Statistical Society: Series B},
+  57\penalty0 (1):\penalty0 289--300, 1995.
+
+\bibitem[Biagi et~al.(2010)Biagi, Nylund, Candela, Ostan, Bucci, Pini,
+  Nikkil{\"a}, Monti, Satokari, Franceschi, Brigidi, and De~Vos]{biagi2010}
+Elena Biagi, Lotta Nylund, Marco Candela, Rita Ostan, Laura Bucci, Elisa Pini,
+  Janne Nikkil{\"a}, Daniela Monti, Reetta Satokari, Claudio Franceschi,
+  Patrizia Brigidi, and Willem De~Vos.
+\newblock Through ageing, and beyond: gut microbiota and inflammatory status in
+  seniors and centenarians.
+\newblock \emph{PLoS ONE}, 5\penalty0 (5):\penalty0 e10667, 2010.
+
+\bibitem[Biagi et~al.(2016)Biagi, Franceschi, Rampelli, Severgnini, Ostan,
+  Turroni, Consolandi, Quercia, Scurti, Monti, Capri, Brigidi, and
+  Candela]{biagi2016}
+Elena Biagi, Claudio Franceschi, Simone Rampelli, Marco Severgnini, Rita Ostan,
+  Silvia Turroni, Clarissa Consolandi, Sara Quercia, Maria Scurti, Daniela
+  Monti, Miriam Capri, Patrizia Brigidi, and Marco Candela.
+\newblock Gut microbiota and extreme longevity.
+\newblock \emph{Current Biology}, 26\penalty0 (11):\penalty0 1480--1485, 2016.
+
+\bibitem[Bray and Curtis(1957)]{bray1957}
+J.~Roger Bray and John~T. Curtis.
+\newblock An ordination of the upland forest communities of southern
+  {Wisconsin}.
+\newblock \emph{Ecological Monographs}, 27\penalty0 (4):\penalty0 325--349,
+  1957.
+
+\bibitem[Chen et~al.(2021)Chen, Lu, Chen, Williamson, and
+  Mahmood]{chen2021synthetic}
+Richard~J. Chen, Ming~Y. Lu, Tiffany~Y. Chen, Drew F.~K. Williamson, and Faisal
+  Mahmood.
+\newblock Synthetic data in machine learning for medicine and healthcare.
+\newblock \emph{Nature Biomedical Engineering}, 5\penalty0 (6):\penalty0
+  493--497, 2021.
+
+\bibitem[Claesson et~al.(2012)Claesson, Jeffery, Conde, Power, O'Connor,
+  Cusack, Harris, Coakley, Lakshminarayanan, O'Sullivan, Fitzgerald, Deane,
+  O'Connor, Harnedy, O'Connor, O'Mahony, van Sinderen, Wallace, Brennan,
+  Stanton, Marchesi, Fitzgerald, Shanahan, Hill, Ross, and
+  O'Toole]{claesson2012}
+Marcus~J. Claesson, Ian~B. Jeffery, Susana Conde, Susan~E. Power,
+  Eibhl{\'{\i}}s~M. O'Connor, Siobh{\'a}n Cusack, Hugh M.~B. Harris, Mairead
+  Coakley, Bhuvaneswari Lakshminarayanan, Orla O'Sullivan, Gerald~F.
+  Fitzgerald, Jennifer Deane, Michael O'Connor, Norma Harnedy, Kieran O'Connor,
+  Denis O'Mahony, Douwe van Sinderen, Martina Wallace, Lorraine Brennan,
+  Catherine Stanton, Julian~R. Marchesi, Anthony~P. Fitzgerald, Fergus
+  Shanahan, Colin Hill, R.~Paul Ross, and Paul~W. O'Toole.
+\newblock Gut microbiota composition correlates with diet and health in the
+  elderly.
+\newblock \emph{Nature}, 488\penalty0 (7410):\penalty0 178--184, 2012.
+
+\bibitem[Djureinovic et~al.(2016)Djureinovic, Hallstr{\"o}m, Horie, Mattsson,
+  La~Fleur, Fagerberg, Br{\"a}nden, Yu, Backman, Lindberg, Ponten, and
+  Micke]{djureinovic2016gse81089}
+Dijana Djureinovic, Bj{\"o}rn~M. Hallstr{\"o}m, Masafumi Horie, Johanna
+  Sofia~Margareta Mattsson, Linnea La~Fleur, Linn Fagerberg, Eva Br{\"a}nden,
+  Hui Yu, Max Backman, Amanda Lindberg, Fredrik Ponten, and Patrick Micke.
+\newblock Profiling cancer testis antigens in non-small-cell lung cancer.
+\newblock \emph{JCI Insight}, 1\penalty0 (10):\penalty0 e86837, 2016.
+
+\bibitem[Dubey et~al.(2024)]{dubey2024llama3}
+Abhimanyu Dubey et~al.
+\newblock The {Llama} 3 herd of models.
+\newblock \emph{arXiv preprint arXiv:2407.21783}, 2024.
+
+\bibitem[Dwork and Roth(2014)]{dwork2014dp}
+Cynthia Dwork and Aaron Roth.
+\newblock The algorithmic foundations of differential privacy.
+\newblock \emph{Foundations and Trends in Theoretical Computer Science},
+  9\penalty0 (3--4):\penalty0 211--407, 2014.
+
+\bibitem[Franceschi et~al.(2018)Franceschi, Garagnani, Parini, Giuliani, and
+  Santoro]{franceschi2018inflammaging}
+Claudio Franceschi, Paolo Garagnani, Paolo Parini, Cristina Giuliani, and
+  Aurelia Santoro.
+\newblock Inflammaging: a new immune-metabolic viewpoint for age-related
+  diseases.
+\newblock \emph{Nature Reviews Endocrinology}, 14\penalty0 (10):\penalty0
+  576--590, 2018.
+
+\bibitem[Frantar et~al.(2022)Frantar, Ashkboos, Hoefler, and
+  Alistarh]{frantar2022gptq}
+Elias Frantar, Saleh Ashkboos, Torsten Hoefler, and Dan Alistarh.
+\newblock {GPTQ}: accurate post-training quantization for generative
+  pre-trained transformers.
+\newblock \emph{arXiv preprint arXiv:2210.17323}, 2022.
+
+\bibitem[Friedman(2001)]{friedman2001gbm}
+Jerome~H. Friedman.
+\newblock Greedy function approximation: a gradient boosting machine.
+\newblock \emph{Annals of Statistics}, 29\penalty0 (5):\penalty0 1189--1232,
+  2001.
+
+\bibitem[Ghosh et~al.(2020)Ghosh, Rampelli, Jeffery, Santoro, Neto, Capri,
+  Giampieri, Jennings, Candela, Turroni, et~al.]{ghosh2020nudiet}
+Tarini~Shankar Ghosh, Simone Rampelli, Ian~B. Jeffery, Aurelia Santoro, Marta
+  Neto, Miriam Capri, Enrico Giampieri, Amy Jennings, Marco Candela, Silvia
+  Turroni, et~al.
+\newblock {Mediterranean} diet intervention alters the gut microbiome in older
+  people reducing frailty and improving health status: the {NU-AGE} 1-year
+  dietary intervention across five {European} countries.
+\newblock \emph{Gut}, 69\penalty0 (7):\penalty0 1218--1228, 2020.
+
+\bibitem[Gloor et~al.(2017)Gloor, Macklaim, Pawlowsky-Glahn, and
+  Egozcue]{gloor2017clr}
+Gregory~B. Gloor, Jean~M. Macklaim, Vera Pawlowsky-Glahn, and Juan~J. Egozcue.
+\newblock Microbiome datasets are compositional: and this is not optional.
+\newblock \emph{Frontiers in Microbiology}, 8:\penalty0 2224, 2017.
+
+\bibitem[Gu et~al.(2023)Gu, Dong, Wei, and Huang]{gu2023minillm}
+Yuxian Gu, Li~Dong, Furu Wei, and Minlie Huang.
+\newblock {MiniLLM}: knowledge distillation of large language models.
+\newblock \emph{arXiv preprint arXiv:2306.08543}, 2023.
+
+\bibitem[Horvath(2013)]{horvath2013}
+Steve Horvath.
+\newblock {DNA} methylation age of human tissues and cell types.
+\newblock \emph{Genome Biology}, 14\penalty0 (10):\penalty0 R115, 2013.
+
+\bibitem[Kanehisa and Goto(2000)]{kanehisa2000kegg}
+Minoru Kanehisa and Susumu Goto.
+\newblock {KEGG}: {Kyoto} {Encyclopedia} of {Genes} and {Genomes}.
+\newblock \emph{Nucleic Acids Research}, 28\penalty0 (1):\penalty0 27--30,
+  2000.
+
+\bibitem[Kapoor and Narayanan(2023)]{kapoor2023leakage}
+Sayash Kapoor and Arvind Narayanan.
+\newblock Leakage and the reproducibility crisis in machine-learning-based
+  science.
+\newblock \emph{Patterns}, 4\penalty0 (9):\penalty0 100804, 2023.
+
+\bibitem[Karpukhin et~al.(2020)Karpukhin, O{\u{g}}uz, Min, Lewis, Wu, Edunov,
+  Chen, and Yih]{karpukhin2020dpr}
+Vladimir Karpukhin, Barlas O{\u{g}}uz, Sewon Min, Patrick Lewis, Ledell Wu,
+  Sergey Edunov, Danqi Chen, and Wen-tau Yih.
+\newblock Dense passage retrieval for open-domain question answering.
+\newblock In \emph{Proceedings of the 2020 Conference on Empirical Methods in
+  Natural Language Processing (EMNLP)}, 2020.
+
+\bibitem[Kaufman et~al.(2012)Kaufman, Rosset, Perlich, and
+  Stitelman]{kaufman2012leakage}
+Shachar Kaufman, Saharon Rosset, Claudia Perlich, and Ori Stitelman.
+\newblock Leakage in data mining: formulation, detection, and avoidance.
+\newblock \emph{ACM Transactions on Knowledge Discovery from Data}, 6\penalty0
+  (4):\penalty0 15, 2012.
+
+\bibitem[Lewis et~al.(2020)Lewis, Perez, Piktus, Petroni, Karpukhin, Goyal,
+  K{\"u}ttler, Lewis, Yih, Rockt{\"a}schel, Riedel, and Kiela]{lewis2020rag}
+Patrick Lewis, Ethan Perez, Aleksandra Piktus, Fabio Petroni, Vladimir
+  Karpukhin, Naman Goyal, Heinrich K{\"u}ttler, Mike Lewis, Wen-tau Yih, Tim
+  Rockt{\"a}schel, Sebastian Riedel, and Douwe Kiela.
+\newblock Retrieval-augmented generation for knowledge-intensive {NLP} tasks.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, 2020.
+
+\bibitem[L{\'o}pez-Ot{\'{\i}}n et~al.(2013)L{\'o}pez-Ot{\'{\i}}n, Blasco,
+  Partridge, Serrano, and Kroemer]{lopezotin2013}
+Carlos L{\'o}pez-Ot{\'{\i}}n, Maria~A. Blasco, Linda Partridge, Manuel Serrano,
+  and Guido Kroemer.
+\newblock The hallmarks of aging.
+\newblock \emph{Cell}, 153\penalty0 (6):\penalty0 1194--1217, 2013.
+
+\bibitem[Lundberg and Lee(2017)]{lundberg2017shap}
+Scott~M. Lundberg and Su-In Lee.
+\newblock A unified approach to interpreting model predictions.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, 2017.
+
+\bibitem[Ojala and Garriga(2010)]{ojala2010permutation}
+Markus Ojala and Gemma~C. Garriga.
+\newblock Permutation tests for studying classifier performance.
+\newblock \emph{Journal of Machine Learning Research}, 11:\penalty0 1833--1863,
+  2010.
+
+\bibitem[O'Toole and Jeffery(2015)]{otoole2015}
+Paul~W. O'Toole and Ian~B. Jeffery.
+\newblock Gut microbiota and aging.
+\newblock \emph{Science}, 350\penalty0 (6265):\penalty0 1214--1215, 2015.
+
+\bibitem[Passarino et~al.(2016)Passarino, De~Rango, and
+  Montesanto]{passarino2016}
+Giuseppe Passarino, Francesco De~Rango, and Alberto Montesanto.
+\newblock Human longevity: genetics or lifestyle? {It} takes two to tango.
+\newblock \emph{Immunity \& Ageing}, 13:\penalty0 12, 2016.
+
+\bibitem[Pedregosa et~al.(2011)Pedregosa, Varoquaux, Gramfort, Michel, Thirion,
+  Grisel, Blondel, Prettenhofer, Weiss, Dubourg, Vanderplas, Passos,
+  Cournapeau, Brucher, Perrot, and Duchesnay]{pedregosa2011sklearn}
+Fabian Pedregosa, Ga{\"e}l Varoquaux, Alexandre Gramfort, Vincent Michel,
+  Bertrand Thirion, Olivier Grisel, Mathieu Blondel, Peter Prettenhofer, Ron
+  Weiss, Vincent Dubourg, Jake Vanderplas, Alexandre Passos, David Cournapeau,
+  Matthieu Brucher, Matthieu Perrot, and {\'E}douard Duchesnay.
+\newblock Scikit-learn: machine learning in {Python}.
+\newblock \emph{Journal of Machine Learning Research}, 12:\penalty0 2825--2830,
+  2011.
+
+\bibitem[Poulain et~al.(2004)Poulain, Pes, Grasland, Carru, Ferrucci, Baggio,
+  Franceschi, and Deiana]{poulain2004sardinia}
+Michel Poulain, Giovanni~Mario Pes, Claude Grasland, Ciriaco Carru, Luigi
+  Ferrucci, Giovannella Baggio, Claudio Franceschi, and Luca Deiana.
+\newblock Identification of a geographic area characterized by extreme
+  longevity in the {Sardinia} island: the {AKEA} study.
+\newblock \emph{Experimental Gerontology}, 39\penalty0 (9):\penalty0
+  1423--1429, 2004.
+
+\bibitem[Rampelli et~al.(2013)Rampelli, Candela, Turroni, Biagi, Collino,
+  Franceschi, O'Toole, and Brigidi]{rampelli2015}
+Simone Rampelli, Marco Candela, Silvia Turroni, Elena Biagi, Sebastiano
+  Collino, Claudio Franceschi, Paul~W. O'Toole, and Patrizia Brigidi.
+\newblock Functional metagenomic profiling of intestinal microbiome in extreme
+  ageing.
+\newblock \emph{Aging}, 5\penalty0 (12):\penalty0 902--912, 2013.
+
+\bibitem[Reimers and Gurevych(2019)]{reimers2019sbert}
+Nils Reimers and Iryna Gurevych.
+\newblock {Sentence-BERT}: sentence embeddings using {Siamese} {BERT}-networks.
+\newblock In \emph{Proceedings of the 2019 Conference on Empirical Methods in
+  Natural Language Processing (EMNLP-IJCNLP)}, 2019.
+
+\bibitem[Rieke et~al.(2020)Rieke, Hancox, Li, Milletar{\`i}, Roth, Albarqouni,
+  Bakas, Galtier, Landman, Maier-Hein, Ourselin, Sheller, Summers, Trask, Xu,
+  Baust, and Cardoso]{rieke2020fl}
+Nicola Rieke, Jonny Hancox, Wenqi Li, Fausto Milletar{\`i}, Holger~R. Roth,
+  Shadi Albarqouni, Spyridon Bakas, Mathieu~N. Galtier, Bennett~A. Landman,
+  Klaus Maier-Hein, S{\'e}bastien Ourselin, Micah Sheller, Ronald~M. Summers,
+  Andrew Trask, Daguang Xu, Maximilian Baust, and M.~Jorge Cardoso.
+\newblock The future of digital health with federated learning.
+\newblock \emph{npj Digital Medicine}, 3:\penalty0 119, 2020.
+
+\bibitem[Shannon(1948)]{shannon1948}
+Claude~E. Shannon.
+\newblock A mathematical theory of communication.
+\newblock \emph{Bell System Technical Journal}, 27\penalty0 (3):\penalty0
+  379--423, 1948.
+
+\bibitem[Shuster et~al.(2021)Shuster, Poff, Chen, Kiela, and
+  Weston]{shuster2021hallucination}
+Kurt Shuster, Spencer Poff, Moya Chen, Douwe Kiela, and Jason Weston.
+\newblock Retrieval augmentation reduces hallucination in conversation.
+\newblock \emph{Findings of the Association for Computational Linguistics:
+  EMNLP}, 2021.
+
+\bibitem[Singhal et~al.(2023)Singhal, Azizi, Tu, Mahdavi, Wei, Chung, Scales,
+  Tanwani, Cole-Lewis, Pfohl, et~al.]{singhal2023medpalm}
+Karan Singhal, Shekoofeh Azizi, Tao Tu, S.~Sara Mahdavi, Jason Wei, Hyung~Won
+  Chung, Nathan Scales, Ajay Tanwani, Heather Cole-Lewis, Stephen Pfohl, et~al.
+\newblock Large language models encode clinical knowledge.
+\newblock \emph{Nature}, 620\penalty0 (7972):\penalty0 172--180, 2023.
+
+\bibitem[Sofi et~al.(2010)Sofi, Abbate, Gensini, and Casini]{sofi2010}
+Francesco Sofi, Rosanna Abbate, Gian~Franco Gensini, and Alessandro Casini.
+\newblock Accruing evidence on benefits of adherence to the {Mediterranean}
+  diet on health: an updated systematic review and meta-analysis.
+\newblock \emph{American Journal of Clinical Nutrition}, 92\penalty0
+  (5):\penalty0 1189--1196, 2010.
+
+\bibitem[Thirunavukarasu et~al.(2023)Thirunavukarasu, Ting, Elangovan,
+  Gutierrez, Tan, and Ting]{thirunavukarasu2023llmmed}
+Arun~James Thirunavukarasu, Darren Shu~Jeng Ting, Kabilan Elangovan, Laura
+  Gutierrez, Ting~Fang Tan, and Daniel Shu~Wei Ting.
+\newblock Large language models in medicine.
+\newblock \emph{Nature Medicine}, 29\penalty0 (8):\penalty0 1930--1940, 2023.
+
+\bibitem[Trichopoulou et~al.(2003)Trichopoulou, Costacou, Bamia, and
+  Trichopoulos]{trichopoulou2003}
+Antonia Trichopoulou, Tina Costacou, Christina Bamia, and Dimitrios
+  Trichopoulos.
+\newblock Adherence to a {Mediterranean} diet and survival in a {Greek}
+  population.
+\newblock \emph{New England Journal of Medicine}, 348\penalty0 (26):\penalty0
+  2599--2608, 2003.
+
+\bibitem[Varoquaux(2018)]{varoquaux2018smallsample}
+Ga{\"e}l Varoquaux.
+\newblock Cross-validation failure: small sample sizes lead to large error
+  bars.
+\newblock \emph{NeuroImage}, 180:\penalty0 68--77, 2018.
+
+\bibitem[Wang et~al.(2020)Wang, Wei, Dong, Bao, Yang, and Zhou]{wang2020minilm}
+Wenhui Wang, Furu Wei, Li~Dong, Hangbo Bao, Nan Yang, and Ming Zhou.
+\newblock {MiniLM}: deep self-attention distillation for task-agnostic
+  compression of pre-trained transformers.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, 2020.
+
+\bibitem[Willcox et~al.(2008)Willcox, Donlon, He, Chen, Grove, Yano, Masaki,
+  Willcox, Rodriguez, and Curb]{willcox2008foxo3a}
+Bradley~J. Willcox, Timothy~A. Donlon, Qimei He, Randi Chen, John~S. Grove,
+  Katsuhiko Yano, Kamal~H. Masaki, D.~Craig Willcox, Beatriz Rodriguez, and
+  J.~David Curb.
+\newblock {FOXO3A} genotype is strongly associated with human longevity.
+\newblock \emph{Proceedings of the National Academy of Sciences}, 105\penalty0
+  (37):\penalty0 13987--13992, 2008.
+
+\end{thebibliography}
