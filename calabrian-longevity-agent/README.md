@@ -1,0 +1,91 @@
+# Calabrian Longevity Agent (CLA)
+
+A privacy-preserving, on-device longevity research pipeline for ACM BCB 2026 poster submission.
+
+## Project Overview
+CLA integrates:
+- Centenarian PBMC transcriptomics (GEO GSE81089)
+- Italian gut microbiome profiles (Rampelli et al. 2015 proxy-compatible pipeline)
+- Mediterranean Diet Score (MDS synthetic cohort)
+- Local RAG knowledge base (PubMed + KEGG + curated fact cards)
+- On-device LLM reasoning through Ollama (llama3.2:1b or phi4-mini)
+
+The system is fully local after initial downloads, designed for privacy-sensitive biomedical workflows.
+
+## Repository Structure
+- `src/data_pipeline/`: dataset acquisition and preprocessing
+- `src/analysis/`: transcriptomics, microbiome, and ML
+- `src/rag/`: knowledge-base indexing and embeddings
+- `src/agent/`: CLA on-device agent
+- `src/visualization/`: publication-grade figure generation
+- `outputs/`: abstract, poster, figures, results, tables
+- `data/`: raw, processed, and embedding storage
+- `notebooks/`: executable walkthrough notebooks
+
+## Quickstart
+1. Create environment:
+```bash
+bash setup_env.sh
+source .venv/bin/activate
+```
+
+2. Pull local model:
+```bash
+ollama pull llama3.2:1b
+# or
+ollama pull phi4-mini
+```
+
+3. Run full pipeline:
+```bash
+python run_full_pipeline.py
+```
+
+4. Common alternate runs:
+```bash
+python run_full_pipeline.py --skip-agent
+python run_full_pipeline.py --skip-download --skip-agent
+```
+
+## Datasets
+- Transcriptomics: GEO GSE81089 (Borras et al., Aging 2016)
+- Microbiome: Rampelli et al., Current Biology 2015 (network fallback proxy generator included)
+- Diet: MDS synthetic dataset based on Trichopoulou scoring + Italian cohort statistics
+- Pathways: KEGG REST API longevity-related pathways
+- Literature: PubMed abstracts via Entrez API
+
+## Figures Produced
+The pipeline generates seven publication-quality figures in both PNG and PDF (300 DPI):
+1. Volcano plot (DEG centenarian vs young)
+2. Longevity gene heatmap
+3. Alpha-diversity boxplot
+4. PCoA beta-diversity ordination
+5. Pathway enrichment dotplot
+6. ILS distribution + ROC curve
+7. CLA system architecture diagram
+
+## Outputs
+- `outputs/figures/`: all figures (PNG + PDF)
+- `outputs/tables/`: pathway enrichment, gene profile, diet-microbiome correlations
+- `outputs/results/`: ILS, ROC vectors, SHAP values, agent demo CSV
+- `outputs/abstract/`: ACM BCB-ready abstract (`abstract.tex`, `abstract.pdf`)
+- `outputs/poster/`: A0 poster PDF
+
+## Validation Targets
+- DEG count (centenarian vs young): >50
+- ILS classifier AUC: >0.75
+- Kruskal-Wallis p-value: <0.05
+- RAG docs indexed: >100
+- Figures: 7 (each as PNG + PDF)
+
+## Citation
+If you use this code for academic work, cite the original datasets and methods:
+- Borras et al., Aging (2016)
+- Rampelli et al., Current Biology (2015)
+- Trichopoulou et al., NEJM (2003)
+- Franceschi et al., Nature Medicine (2017)
+
+## Notes
+- LaTeX abstract generation requires `pdflatex` and `acmart.cls` available on the host.
+- Agent demo requires Ollama running locally at `http://localhost:11434`.
+- If network-limited, microbiome proxy generation is automatically used.
