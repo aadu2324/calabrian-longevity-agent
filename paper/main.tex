@@ -1,0 +1,1115 @@
+% ===========================================================================
+% CLA preprint -- arXiv-ready, standard article class, no proprietary styles.
+% Build: pdflatex main -> bibtex main -> pdflatex main -> pdflatex main
+%
+% PROVENANCE RULE FOR THIS MANUSCRIPT
+% Every numeric value below carries a trailing LaTeX comment naming the file
+% it was read from, relative to the repository root
+% (calabrian-longevity-agent/...). No number appears without such a comment.
+% ===========================================================================
+
+\documentclass[10pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=0.95in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{microtype}
+\usepackage{authblk}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{caption}
+\usepackage[shortlabels]{enumitem}
+\setlist{topsep=2pt,itemsep=1.5pt,parsep=0pt,leftmargin=*}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+
+\usepackage[compact]{titlesec}
+\titlespacing*{\section}{0pt}{1.6ex plus .3ex}{0.9ex}
+\titlespacing*{\subsection}{0pt}{1.2ex plus .2ex}{0.5ex}
+\titlespacing*{\paragraph}{0pt}{0.9ex plus .2ex}{1em}
+
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\setlength{\textfloatsep}{9pt plus 2pt minus 2pt}
+\setlength{\intextsep}{9pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO for author: #1]}}}
+
+\title{\textbf{CLA: A Privacy-Preserving On-Device Agentic Pipeline for
+Multi-Omics Longevity Reasoning}\\[2mm]
+\large Architecture, Simulation-Based Evaluation, and a Provenance Audit of an
+Apparently Perfect Classifier}
+
+\author[1]{Aadarsh Sivaraman}
+\author[1]{Pranav Gadde}
+\author[1]{Pratayanch Sav}
+\author[1]{Naga Mudda}
+\author[2]{Krithik Mudda}
+\affil[1]{Illinois Mathematics and Science Academy, Aurora, Illinois, USA}
+\affil[2]{Neuqua Valley High School, Naperville, Illinois, USA}
+\affil[ ]{\texttt{asivaraman@imsa.edu}}
+
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+We describe the \textbf{Calabrian Longevity Agent (CLA)}, a fully local,
+privacy-preserving software pipeline that couples multi-omics feature fusion
+with retrieval-augmented generation (RAG) and on-device small-language-model
+inference for longevity-oriented reasoning. A short version of this work was
+peer-reviewed and accepted as a poster at ACM BCB 2026; this preprint expands
+that artifact with full methodological detail and, critically, with a
+provenance audit of its own results. CLA implements an end-to-end path from
+expression matrices and taxon abundance tables through differential
+expression, alpha- and beta-diversity estimation, an interpretable Integrated
+Longevity Score (ILS), a gradient boosting classifier with permutation and
+repeated-split diagnostics, a local ChromaDB vector store, and an
+Ollama-hosted small language model. No component requires a network connection
+at inference time and no participant-level data leaves the host.
+
+All quantitative results reported here were produced by this pipeline on
+\emph{synthetic and proxy cohorts generated within the repository}, not on
+primary human data. On a 120-gene $\times$ 45-sample simulated expression
+matrix the differential-expression stage recovers 55 genes at
+$\mathrm{FDR}<0.05$ and $|\log_2 \mathrm{FC}|>1$; on a 36-sample proxy
+microbiome table the Kruskal--Wallis test on Shannon diversity returns
+$p=7.89\times10^{-5}$; and the ILS classifier attains a cross-validated
+$\mathrm{AUC}=1.000$ with a label-permutation null of $0.493\pm0.143$
+($p=0.0099$). We then show, by tracing the feature-construction code, that the
+perfect AUC is fully explained by target leakage: two of the six model
+features are deterministic functions of the group label plus small Gaussian
+noise, and each alone achieves $\mathrm{AUC}=1.000$. Label permutation cannot
+detect this failure mode, and did not. We report this negative result openly
+because it is the most transferable finding in the work: permutation
+baselines are not a leakage test, and a synthetic cohort whose features are
+drawn from label-conditioned distributions will validate any classifier.
+
+CLA should therefore be read as a reusable \emph{architecture and reference
+implementation} for privacy-preserving on-device biomedical reasoning, and as
+a worked case study in provenance auditing --- not as evidence about
+centenarian biology.
+\end{abstract}
+
+\medskip
+\noindent\textbf{Keywords:} on-device language models; retrieval-augmented
+generation; privacy-preserving bioinformatics; multi-omics integration; gut
+microbiome; Mediterranean diet; target leakage; reproducibility.
+
+% ===========================================================================
+\section{Introduction}
+% ===========================================================================
+
+Exceptional human longevity clusters geographically. Sardinia, Okinawa, and
+several municipalities in Calabria and Cilento show centenarian densities far
+above national averages, and this clustering has motivated decades of
+multi-omics investigation into the molecular correlates of extreme
+ageing~\cite{poulain2004sardinia,passarino2016,franceschi2018inflammaging}.
+Two observations recur across that literature. First, the gut microbiome of
+long-lived individuals differs systematically from that of younger controls,
+with a characteristic loss of core saccharolytic taxa and enrichment of
+sub-dominant
+groups~\cite{biagi2010,biagi2016,claesson2012,otoole2015}. Second,
+adherence to a Mediterranean dietary pattern, quantified since Trichopoulou et
+al.\ by a nine-component Mediterranean Diet Score (MDS), is associated with
+lower all-cause mortality and, in interventional work, with measurable shifts
+in the elderly gut
+microbiome~\cite{trichopoulou2003,sofi2010,ghosh2020nudiet}.
+
+Translating these observations into tooling that a clinician or a local
+research group could actually run raises a problem that is
+infrastructural rather than biological. Multi-omics analysis pipelines are
+typically fragmented across languages and services, and the natural-language
+layer that would make their outputs interpretable --- a large language model
+--- is usually a hosted API. Sending transcriptomic profiles, microbiome
+tables, or dietary questionnaires to a third-party endpoint is precisely the
+data movement that governance frameworks around human-subjects data are
+designed to prevent~\cite{rieke2020fl,dwork2014dp}. The alternative,
+running the entire stack locally, has only recently become tractable: 1--4B
+parameter instruction-tuned models now fit comfortably on consumer hardware
+and, when grounded through retrieval, produce usable domain
+summaries~\cite{lewis2020rag,dubey2024llama3,abdin2024phi4}.
+
+CLA is our attempt at that alternative. It is a single Python repository that
+takes an expression matrix and a taxon abundance table as input and produces,
+without any network call after setup: differential expression tables,
+diversity statistics, an interpretable fused score, a validated classifier
+with leakage diagnostics, a persistent local vector index over curated
+longevity knowledge, and a natural-language question-answering interface
+backed by a small model served through Ollama.
+
+\paragraph{What this paper claims, and what it does not.}
+A two-page version of this work was submitted to and accepted at ACM BCB 2026
+as a poster. It was never presented, for reasons unrelated to its content.
+In preparing the expanded manuscript we re-derived every reported number from
+the artifact files in the repository and traced each one back to the code that
+produced it. That audit changed what we are able to claim, and we have
+written the paper accordingly:
+
+\begin{itemize}
+  \item The \textbf{system contribution} stands. The pipeline runs
+        end-to-end, offline, on commodity hardware, and every stage is
+        implemented and inspectable.
+  \item The \textbf{biological claims do not stand}, because the data
+        analysed are synthetic. The repository's transcriptomic input is
+        generated by a seeded random-number generator with hard-coded fold
+        changes; the microbiome input is a seeded proxy generator
+        parameterised by group-specific means. Neither GEO GSE81089 nor the
+        Rampelli cohort was ever downloaded or analysed in the runs that
+        produced the reported figures (Section~\ref{sec:provenance}).
+  \item The \textbf{classifier result is a negative result}. The reported
+        $\mathrm{AUC}=1.000$ is a leakage artifact, and we characterise it
+        precisely rather than defending it (Section~\ref{sec:leakage}).
+\end{itemize}
+
+The contributions are therefore an offline-capable reference architecture
+(Section~\ref{sec:methods}); a provenance audit mapping every reported
+statistic to the file and code path that produced it, including a public
+correction of the accepted abstract's data-source attribution
+(Sections~\ref{sec:results}--\ref{sec:provenance}); and a reproducible
+demonstration that label-permutation testing does not detect target leakage
+when the features are themselves drawn from label-conditioned distributions
+(Section~\ref{sec:leakage}).
+
+% ===========================================================================
+\section{Related Work}
+% ===========================================================================
+
+\subsection{Multi-omics of extreme ageing}
+The gut microbiota of Italian centenarians has been characterised repeatedly
+by the Bologna group and collaborators. Biagi et al.~\cite{biagi2010}
+established the compositional and inflammatory profile of seniors and
+centenarians; Rampelli et al.~\cite{rampelli2015} extended this to functional
+metagenomics in extreme ageing; and Biagi et al.~\cite{biagi2016} described
+the semi-supercentenarian microbiome in \emph{Current Biology}, identifying a
+progressive rearrangement toward sub-dominant taxa. The ELDERMET
+cohort~\cite{claesson2012} independently linked microbiota composition to
+diet and health status in community-dwelling and long-stay elderly, and
+O'Toole and Jeffery~\cite{otoole2015} synthesised the field. On the host side,
+the hallmarks-of-ageing framework~\cite{lopezotin2013} and the inflammaging
+model~\cite{franceschi2018inflammaging} supply the mechanistic vocabulary
+--- FOXO/SIRT signalling, nutrient sensing, chronic sterile inflammation ---
+that CLA's curated knowledge base encodes. Genetic association work,
+principally the FOXO3A findings of Willcox et al.~\cite{willcox2008foxo3a},
+provides the field's most replicated longevity locus; Passarino et
+al.~\cite{passarino2016} argue for the gene--lifestyle interaction view that
+motivates joint diet--omics modelling; and epigenetic
+clocks~\cite{horvath2013} remain the benchmark for any proposed ageing
+biomarker.
+
+\subsection{Mediterranean diet scoring}
+Trichopoulou et al.~\cite{trichopoulou2003} introduced the nine-component,
+0--9 MDS used in this work, and the meta-analysis of Sofi et
+al.~\cite{sofi2010} consolidated its mortality associations. The NU-AGE
+intervention~\cite{ghosh2020nudiet} is the key link between diet score and
+microbiome in older Europeans, showing that a year of Mediterranean dietary
+intervention shifts taxa and correlates with reduced frailty. CLA's MDS
+component is modelled on the Trichopoulou scoring rules; as we discuss in
+Section~\ref{sec:limitations}, the repository's implementation is a synthetic
+generator, not an instrument applied to real dietary recall.
+
+\subsection{Retrieval-augmented generation and small on-device models}
+RAG~\cite{lewis2020rag} conditions generation on retrieved passages and
+measurably reduces hallucination in knowledge-intensive
+settings~\cite{shuster2021hallucination}. Dense
+retrieval~\cite{karpukhin2020dpr} and bi-encoders such as
+Sentence-BERT~\cite{reimers2019sbert} and its distilled
+MiniLM~\cite{wang2020minilm} descendants make retrieval cheap enough for a
+laptop CPU, while compact instruction-tuned models --- the small members of
+the Llama~3 family~\cite{dubey2024llama3} and the Phi
+series~\cite{abdin2024phi4} --- with distillation and post-training
+quantisation~\cite{gu2023minillm,frantar2022gptq} have brought generation
+below the memory ceiling of consumer devices. Biomedical LLM work, from
+Med-PaLM~\cite{singhal2023medpalm} to broader clinical
+surveys~\cite{thirunavukarasu2023llmmed}, has been dominated by very large
+hosted models; CLA occupies the opposite corner, trading capability for
+locality. Federated learning~\cite{rieke2020fl} and differential
+privacy~\cite{dwork2014dp} address the same concern by other means;
+on-device inference is the simplest, because no data-sharing protocol is
+required at all.
+
+\subsection{Leakage and validation in small-cohort biomedical ML}
+Our central negative result sits in an established literature. Kaufman et
+al.~\cite{kaufman2012leakage} formalised leakage as the introduction of
+information about the target into the training representation, and Kapoor and
+Narayanan~\cite{kapoor2023leakage} documented its prevalence across
+ML-based science, identifying feature construction from label-derived
+quantities as a recurring cause of irreproducible near-perfect performance.
+Varoquaux~\cite{varoquaux2018smallsample} showed that cross-validated
+estimates on small samples carry error bars far wider than typically reported.
+Ojala and Garriga~\cite{ojala2010permutation} introduced the permutation
+framework we use; importantly, their formulation tests the null that features
+and labels are independent, which is exactly the null that a
+label-conditioned synthetic generator violates by construction. The
+literature on synthetic data in health ML~\cite{chen2021synthetic} is
+correspondingly explicit that models validated only on generated data
+establish nothing about real-world performance.
+
+% ===========================================================================
+\section{Methods}
+\label{sec:methods}
+% ===========================================================================
+
+\subsection{Pipeline architecture}
+
+CLA is organised as five Python packages under \texttt{src/}, orchestrated by
+two entry points. Figure~\ref{fig:workflow} shows the intended dataflow.
+
+\texttt{src/data\_pipeline/} handles acquisition and preprocessing:
+network fetchers for GEO (via GEOparse), curated metagenomic metadata, the
+KEGG REST API~\cite{kanehisa2000kegg}, and PubMed (via Entrez), plus seeded
+generators that stand in when the network is unavailable; and $\log_2$
+transformation, quantile normalisation, variance filtering, Welch
+differential expression, centred log-ratio transformation, Shannon diversity,
+and Bray--Curtis distances. \texttt{src/analysis/} holds
+differential-expression summarisation and Fisher-exact KEGG enrichment,
+alpha-diversity testing, principal coordinates analysis, diet--taxon
+correlation, ILS construction, and the gradient boosting classifier with its
+robustness suite. \texttt{src/rag/} embeds curated fact cards, PubMed
+abstracts, and KEGG pathway summaries with \texttt{all-MiniLM-L6-v2} into a
+persistent ChromaDB collection under cosine distance.
+\texttt{src/agent/} implements the retrieve-then-generate loop against that
+collection and a local Ollama server, and \texttt{src/visualization/}
+supplies seven figure generators.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.70\linewidth]{workflow.pdf}
+  \caption{CLA end-to-end workflow, reproduced unmodified from the accepted
+  poster
+  (\texttt{outputs/abstract/workflow.pdf}).
+  \textbf{Caption correction:} the two data boxes in this figure are labelled
+  ``GSE81089 ($n{=}27$)'' and ``Rampelli et al.\ ($n{=}36$)''. Those labels
+  describe the pipeline's \emph{intended} inputs. The runs that produced every
+  number in this paper used the repository's synthetic expression generator
+  and its seeded proxy microbiome generator instead; see
+  Section~\ref{sec:provenance}. We reproduce the figure as published rather
+  than silently redrawing it, and flag the discrepancy here.}
+  \label{fig:workflow}
+\end{figure}
+
+\subsection{Transcriptomic processing}
+
+Raw intensities are clipped at 1.0 and $\log_2$-transformed, then quantile
+normalised across samples. Genes in the lowest variance quintile are removed.
+Pairwise differential expression uses Welch's unequal-variance $t$-test per
+gene, with Benjamini--Hochberg control of the false discovery
+rate~\cite{benjamini1995}. A gene is called differentially expressed when
+$\mathrm{FDR}<0.05$ and $|\log_2\mathrm{FC}|>1$. Three contrasts are computed:
+centenarian versus young, centenarian versus septuagenarian, and
+septuagenarian versus young. Pathway enrichment is a one-sided Fisher exact
+test of DEG overlap against six KEGG longevity-associated
+pathways~\cite{kanehisa2000kegg}, again BH-corrected.
+
+\subsection{Microbiome processing}
+
+Taxon counts are clipped at zero and closed to relative abundance per sample.
+A centred log-ratio transform with pseudo-count $\varepsilon=10^{-6}$ is
+applied for compositional analyses~\cite{aitchison1982,gloor2017clr}. Shannon
+entropy in bits~\cite{shannon1948} is computed per sample from the closed
+abundances, and richness is the count of taxa above a $0.001$ relative
+abundance threshold. Beta diversity uses a pairwise Bray--Curtis
+matrix~\cite{bray1957}, from which principal coordinates are obtained by
+double-centring and eigendecomposition. Group differences in alpha diversity
+are tested with a Kruskal--Wallis test across the three age strata, followed
+by BH-corrected pairwise Mann--Whitney tests.
+
+\subsection{The Integrated Longevity Score}
+
+The ILS is a deliberately simple, inspectable linear fusion of three
+min--max-scaled components:
+\begin{equation}
+\mathrm{ILS} = 0.35\,z_{\mathrm{div}} + 0.35\,z_{\mathrm{taxa}}
+             + 0.30\,z_{\mathrm{MDS}},
+\label{eq:ils}
+\end{equation}
+where $z_{\mathrm{div}}$ scales Shannon diversity, $z_{\mathrm{taxa}}$ scales
+the mean relative abundance of three health-associated taxa
+(\emph{Akkermansia muciniphila}, \emph{Bifidobacterium longum},
+\emph{Faecalibacterium prausnitzii}), and $z_{\mathrm{MDS}}$ scales a
+Mediterranean Diet Score proxy. The weights are fixed a priori and are not
+fitted. Equation~\ref{eq:ils} is transparent by design, which is what makes
+the leakage analysis in Section~\ref{sec:leakage} possible: each term can be
+traced to its generating code.
+
+\subsection{Classification and robustness protocol}
+
+The classification target is binary, centenarian versus young; the elderly
+stratum is excluded. Features are the six columns
+$\{\mathrm{ILS},\, z_{\mathrm{div}},\, z_{\mathrm{taxa}},\,
+z_{\mathrm{MDS}},\, \text{Shannon},\, \text{richness}\}$. The model is a
+gradient boosting classifier~\cite{friedman2001gbm} with 100 estimators,
+learning rate $0.1$, fixed seed, as implemented in
+scikit-learn~\cite{pedregosa2011sklearn}. The primary metric is the AUC of
+out-of-fold probabilities from stratified 5-fold cross-validation.
+
+Three diagnostics accompany it:
+\begin{enumerate}
+  \item \textbf{Repeated cross-validation:} 20 independent stratified 5-fold
+        partitions with distinct seeds.
+  \item \textbf{Repeated stratified holdout:} 50 stratified 70/30 splits, the
+        model refit on each training portion.
+  \item \textbf{Label permutation:} 100 permutations of the label vector, the
+        full CV protocol rerun on each, with a one-sided empirical
+        $p$-value $p = (\#\{\mathrm{AUC}_{\pi} \ge
+        \mathrm{AUC}_{\mathrm{obs}}\} + 1)/(B+1)$, $B=100$, following
+        Ojala and Garriga~\cite{ojala2010permutation}.
+\end{enumerate}
+Feature attribution uses both impurity-based importance and TreeSHAP
+values~\cite{lundberg2017shap} on the full-data refit.
+
+\subsection{RAG design}
+
+The knowledge base has three document classes. Ten hand-written
+\emph{fact cards} encode consensus statements about longevity biology (SIRT1
+and cellular senescence; BCL2L1 and lymphocyte apoptosis; \emph{Akkermansia}
+and inflammaging; MDS scoring; \emph{F.\ prausnitzii} as an inverse
+inflammaging marker; FOXO3A variants; mTOR and nutrient sensing;
+inflammaging biomarkers; telomere length and diet;
+\emph{B.\ longum} and short-chain fatty acids). PubMed abstracts retrieved
+across ten longevity queries and KEGG pathway summaries are appended when
+those fetchers have been run. Documents are deduplicated by identifier,
+embedded in batches of 64 with \texttt{all-MiniLM-L6-v2}
+(384-dimensional)~\cite{wang2020minilm,reimers2019sbert}, and stored in a
+persistent ChromaDB collection with cosine distance. Retrieval returns the
+top five passages by cosine similarity.
+
+\subsection{On-device model choice}
+
+Generation is served by Ollama at \texttt{http://localhost:11434}, with
+\texttt{llama3.2:1b} as the default and \texttt{phi4-mini} as the alternate.
+Decoding is near-greedy (temperature $0.2$, at most 300 predicted tokens),
+which suits extractive, grounded summarisation and suppresses the
+confabulation that small models exhibit under higher-entropy sampling. The
+system prompt constrains the model to the retrieved context, requires it to
+state when the context is insufficient, forbids personal medical advice, and
+caps answer length. The 1B choice is deliberate: it is the smallest tier at
+which grounded biomedical summarisation remains coherent, and it keeps the
+entire stack --- embedding model, vector store, and generator --- within the
+memory budget of a laptop without a discrete GPU.
+
+\subsection{Privacy properties}
+
+After a one-time setup phase (model pull, optional PubMed/KEGG fetch), no
+component initiates an outbound connection. Retrieval hits a local ChromaDB
+directory; generation hits a loopback HTTP endpoint. Participant-level
+matrices, derived scores, and user queries remain on the host filesystem for
+their entire lifetime. This is a structural property of the deployment
+topology, not a policy claim, and is the paper's most defensible contribution.
+
+% ===========================================================================
+\section{Results}
+\label{sec:results}
+% ===========================================================================
+
+\begin{quote}
+\emph{Scope statement.} Every number in this section is a faithful readout of
+a file in the repository, and every one was computed on synthetic or proxy
+data. None is evidence about human centenarians. Source files are named in
+LaTeX comments in the manuscript source and in the text below.
+\end{quote}
+
+\subsection{Differential expression}
+
+On the simulated expression matrix
+(120 genes $\times$ 45 samples, 15 per age group),
+% from data/raw/transcriptomics/synthetic_expression_matrix.csv (shape 120x45)
+% and data/raw/transcriptomics/synthetic_sample_groups.csv (15/15/15)
+the centenarian-versus-young contrast yields
+55 differentially expressed genes at $\mathrm{FDR}<0.05$ and
+$|\log_2\mathrm{FC}|>1$: 27 upregulated and 28 downregulated.
+% from data/processed/transcriptomics/DE_centenarian_vs_young.csv
+% recomputed: sig=55, up=27, down=28 (matches accepted abstract)
+The smallest FDR is $3.16\times10^{-12}$ and the largest absolute fold change
+is $|\log_2\mathrm{FC}|=4.40$.
+% from data/processed/transcriptomics/DE_centenarian_vs_young.csv
+Of the 55, 25 are the named longevity genes seeded by the generator
+(SIRT1, SIRT3, FOXO3, CDKN1A, BCL2L1, TERT, IGF1R, MTOR, PTEN, TP53, NFE2L2,
+SOD2, CAT, GPX1, HSPA5, HSPA1A, IL6, TNF, IFNG, VEGFA, MKI67, PCNA, CCND1,
+CDK4, and a symbol literally named AMPK); the remaining 30 are
+anonymous \texttt{GENE\_nnnn} background genes assigned random fold changes.
+% from data/processed/transcriptomics/DE_centenarian_vs_young.csv
+% (25 named + 30 GENE_nnnn = 55)
+Figure~\ref{fig:volcano} shows the volcano plot.
+
+Recovery of exactly the seeded gene set is not a biological finding. It is a
+positive control demonstrating that the differential-expression stage
+--- Welch test, BH correction, threshold application --- behaves correctly
+when ground truth is known. That is a genuine, if modest, software-validation
+result, and it is the correct way to read the number 55.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.56\linewidth]{volcano.pdf}
+  \caption{Volcano plot of the centenarian-versus-young contrast on the
+  simulated matrix, rendered directly from
+  \texttt{data/processed/transcriptomics/DE\_centenarian\_vs\_young.csv}.
+  Dotted lines mark $\mathrm{FDR}=0.05$ and $|\log_2\mathrm{FC}|=1$. The
+  bimodal structure is a signature of the generator's hard-coded
+  $12\times$ up / $0.08\times$ down fold changes.}
+  \label{fig:volcano}
+\end{figure}
+
+\paragraph{Adjacent contrasts and a dataset inconsistency.}
+The accepted abstract reported zero FDR-significant genes for both
+centenarian-versus-septuagenarian and septuagenarian-versus-young, and
+interpreted this as evidence that molecular separation is concentrated at the
+extremes of the age range. Both counts are confirmed as zero in the artifact
+files.
+% from data/processed/transcriptomics/DE_centenarian_vs_septua.csv (0 sig)
+% and data/processed/transcriptomics/DE_septuagenarian_vs_young.csv (0 sig)
+However, the audit shows that these two tables were computed on a
+\emph{different} matrix from the one that produced the 55 DEGs: they contain
+320 tested genes over 27 samples (9 per group), whereas the
+centenarian-versus-young table contains 120 tested genes over 45 samples
+(15 per group).
+% from data/processed/transcriptomics/DE_centenarian_vs_septua.csv (320 rows)
+% and data/processed/transcriptomics/expression_normalized.csv (320 x 27)
+% vs DE_centenarian_vs_young.csv (120 rows)
+The three contrasts are therefore not comparable, and the abstract's
+inference that the signal is concentrated at the extremes is not supported by
+these files. We withdraw it. The correct statement is that the two adjacent
+contrasts were run on an earlier, differently sized simulation in which the
+generator introduced no centenarian-versus-septuagenarian effect at all ---
+which is true by construction, since the generator perturbs only the
+centenarian and young columns.
+
+\subsection{Microbiome diversity}
+
+The proxy microbiome table contains 36 samples: 11 centenarian, 13 elderly,
+12 young.
+% from data/processed/microbiome/microbiome_processed.csv (n=36; 11/13/12)
+Mean computed Shannon diversity is
+$2.868 \pm 0.146$ (centenarian),
+$3.044 \pm 0.073$ (elderly), and
+$2.883 \pm 0.083$ (young).
+% from data/processed/microbiome/microbiome_processed.csv, groupby mean/std
+A Kruskal--Wallis test across the three strata gives
+$H = 18.895$, $p = 7.89\times10^{-5}$,
+% from data/processed/microbiome/microbiome_processed.csv, recomputed;
+% p value matches the accepted abstract's 7.89e-5
+reproducing the accepted abstract's value exactly.
+Figure~\ref{fig:alpha} shows the distributions.
+
+Two observations qualify this result. First, the ordering is non-monotonic in
+age --- elderly samples are the most diverse, not the least --- which does not
+match the monotonic decline the generator's \texttt{shannon\_mean} parameters
+($3.12$, $2.84$, $2.61$) were intended to produce. The discrepancy arises
+because the reported statistic is \texttt{shannon\_computed}, recalculated
+downstream from the ten closed taxon abundances, rather than the generator's
+\texttt{shannon} column. With only ten taxa, the recomputed entropy is bounded
+above by $\log_2 10 \approx 3.32$ bits and is dominated by the shape of the
+taxon profile rather than by the intended diversity parameter. Second,
+richness is constant at 10 for every sample,
+% from data/processed/microbiome/microbiome_processed.csv (richness unique = {10})
+because all ten taxa exceed the $0.001$ threshold in all samples; richness
+therefore carries no information and, as expected, receives zero importance in
+the classifier.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.44\linewidth]{alpha_diversity.pdf}
+  \caption{Computed Shannon diversity by age group, from
+  \texttt{data/processed/microbiome/microbiome\_processed.csv}
+  ($n=36$: 12 young, 13 elderly, 11 centenarian). Kruskal--Wallis
+  $H=18.895$, $p=7.89\times10^{-5}$.}
+  \label{fig:alpha}
+\end{figure}
+
+\subsection{Classifier performance and robustness diagnostics}
+
+The classification set comprises 23 samples (11 centenarian, 12 young) and 6
+features.
+% from outputs/results/robustness_summary.json: n_samples=23, n_features=6
+Results are summarised in Table~\ref{tab:robustness}.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l c >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Diagnostic} & \textbf{Value} & \textbf{Source file} \\
+\midrule
+Samples / features & 23 / 6 &
+  \texttt{outputs/results/robustness\_summary.json} \\
+% n_samples=23, n_features=6
+Stratified 5-fold CV AUC & 1.000 &
+  \texttt{outputs/results/robustness\_summary.json} \\
+% cv_auc = 1.0
+Repeated CV AUC (20 seeds) & $1.000 \pm 0.000$ &
+  \texttt{outputs/results/repeated\_cv\_auc.csv} \\
+% repeated_cv_auc_mean=1.0, std=0.0; all 20 rows equal 1.0
+Repeated holdout AUC (50 splits) & $1.000 \pm 0.000$ &
+  \texttt{outputs/results/holdout\_auc.csv} \\
+% holdout_auc_mean=1.0, std=0.0; all 50 rows equal 1.0
+Permutation AUC (100 perms) & $0.493 \pm 0.143$ &
+  \texttt{outputs/results/permutation\_auc.csv} \\
+% perm_auc_mean=0.49280, perm_auc_std=0.14294; range 0.167-0.799
+Permutation range & $[0.167,\, 0.799]$ &
+  \texttt{outputs/results/permutation\_auc.csv} \\
+% min=0.1667, max=0.7992
+Empirical one-sided $p$ & 0.0099 &
+  \texttt{outputs/results/robustness\_summary.json} \\
+% perm_p_value = 0.009900990099009901 = 1/101
+\bottomrule
+\end{tabularx}
+\caption{Classifier and robustness results, each traced to its artifact file.
+All values reproduce those in the accepted abstract.}
+\label{tab:robustness}
+\end{table}
+
+Impurity-based feature importances are
+$z_{\mathrm{MDS}} = 0.509$,
+$\mathrm{ILS} = 0.409$,
+$z_{\mathrm{taxa}} = 0.082$,
+and exactly zero for $z_{\mathrm{div}}$, Shannon, and richness.
+% from outputs/results/feature_importances.csv
+Mean absolute SHAP values rank the same three features
+($z_{\mathrm{taxa}} = 4.021$, $z_{\mathrm{MDS}} = 3.815$,
+$\mathrm{ILS} = 2.875$, others zero).
+% from outputs/results/shap_values.csv (23 rows), column-wise mean of |value|
+Figures~\ref{fig:results_summary} and~\ref{fig:shap} display these.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.80\linewidth]{results_summary.pdf}
+  \caption{Performance and interpretability summary reproduced unmodified
+  from the accepted poster
+  (\texttt{outputs/abstract/results\_summary.pdf}): out-of-fold ROC curve
+  (AUC $=1.000$) and impurity-based feature importances. The step-function
+  ROC and the concentration of importance in the two label-derived features
+  are both symptoms of the leakage characterised in
+  Section~\ref{sec:leakage}.}
+  \label{fig:results_summary}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{shap_mean_abs.pdf}
+  \end{minipage}\hfill
+  \begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{permutation_null.pdf}
+  \end{minipage}
+  \caption{\textbf{Left:} mean $|$SHAP$|$ per feature, from
+  \texttt{outputs/results/shap\_values.csv}. \textbf{Right:} the 100-sample
+  label-permutation null distribution, from
+  \texttt{outputs/results/permutation\_auc.csv}, with the observed CV AUC
+  marked. The null is centred near chance and the observed value is
+  extreme --- the permutation test passes. Section~\ref{sec:leakage} explains
+  why passing it establishes nothing here.}
+  \label{fig:shap}
+\end{figure}
+
+\subsection{Retrieval and agent components}
+
+The curated fact-card layer contains 10 documents, enumerated in
+\texttt{src/rag/build\_knowledge\_base.py}.
+% from src/rag/build_knowledge_base.py: FACT_CARDS list, len = 10
+The abstract-generation pipeline passes this count forward as a hard-coded
+constant (\texttt{N\_DOCS = 10} in \texttt{run\_abstract\_pipeline.py}) rather
+than querying a built index. No persisted vector store exists in the
+repository: there is no \texttt{data/embeddings/} directory, no PubMed
+abstract file, and no KEGG pathway JSON. Consequently:
+
+\begin{itemize}
+  \item We report the knowledge base as \textbf{10 curated fact cards}, the
+        only component with a corresponding artifact.
+  \item We report \textbf{no} index size beyond that, and we withdraw the
+        README's ``$>$100 RAG docs indexed'' validation target as
+        unsubstantiated.
+  \item We report \textbf{no} agent output quality result of any kind. The
+        demo harness (\texttt{CLAAgent.demo\_session}) defines five fixed
+        questions and writes
+        \texttt{outputs/results/cla\_demo\_session.csv}, but that file does not
+        exist in the repository. No LLM answer was preserved.
+\end{itemize}
+
+\todo{If you still have a machine with Ollama and the built ChromaDB index,
+re-run \texttt{CLAAgent().demo\_session()} and commit
+\texttt{outputs/results/cla\_demo\_session.csv}. Even five grounded answers,
+with their retrieved sources, would let this section report something concrete
+about the on-device generation layer, which is currently the least evidenced
+part of the system.}
+
+\subsection{Results with no supporting artifact}
+
+For completeness, the following were described in the README or the poster
+but have no backing file, and are excluded from this manuscript: KEGG pathway
+enrichment results (\texttt{outputs/tables/} is empty); the seven
+publication figures (\texttt{outputs/figures/} is empty --- the generators
+exist but their outputs were not retained); diet--microbiome Spearman
+correlations; the longevity gene expression profile table; and the
+per-sample ILS score table.
+
+% ===========================================================================
+\section{Provenance Audit}
+\label{sec:provenance}
+% ===========================================================================
+
+The accepted abstract attributes its transcriptomic data to GEO GSE81089
+($n=27$) and its microbiome data to Rampelli et al.\ ($n=36$). Tracing the
+code that produced the committed artifacts shows that neither attribution
+holds for the reported runs.
+
+\paragraph{Transcriptomics.}
+\texttt{run\_abstract\_pipeline.py}, the script that generated the abstract's
+numbers, is explicitly documented as running ``entirely offline using
+proxy/synthetic datasets''. Its Step~1 seeds NumPy at 42, draws a
+$120\times45$ baseline from a lognormal distribution, and multiplies
+centenarian columns by a hard-coded $12.0\times$ for 17 named genes and
+$0.08\times$ for 8 others, then assigns random fold changes to 30 further
+background genes. The result is written to
+\texttt{data/raw/transcriptomics/synthetic\_expression\_matrix.csv}. A
+GEOparse-based GSE81089 downloader does exist in
+\texttt{src/data\_pipeline/download\_datasets.py}, but neither
+\texttt{GSE81089\_expression\_matrix.csv} nor
+\texttt{GSE81089\_sample\_groups.csv} is present in the repository, and the
+committed \texttt{expression\_normalized.csv} has columns named
+\texttt{CENT\_00}\dots\texttt{YOUN\_08} --- synthetic sample identifiers, not
+GSM accessions.
+
+Separately, and independent of whether the download ever ran: GSE81089 is, to
+our knowledge, a non-small-cell lung cancer and non-malignant lung tissue
+RNA-seq series~\cite{djureinovic2016gse81089}, not a centenarian PBMC
+dataset. The accession appears to have been mis-attributed at the design
+stage.
+
+\todo{Confirm which GEO accession you intended. If the target was centenarian
+PBMC transcriptomics, the accession must be re-identified before any claim
+about real data can be made. GSE81089 does not appear to be it.}
+
+\paragraph{Microbiome.}
+\texttt{generate\_rampelli\_proxy} seeds NumPy at 42 and draws each sample's
+Shannon value and ten taxon abundances from group-conditioned normal and
+lognormal distributions with hard-coded means. The network fetcher it falls
+back from targets curated metagenomic sample \emph{metadata}, not abundance
+tables, so even a successful fetch would not have supplied the abundances the
+pipeline consumes. The committed file is
+\texttt{Rampelli2015\_proxy.csv}; its group sizes (12/13/11) are the
+generator's parameters, and their sum, 36, is the ``$n=36$'' reported in the
+abstract.
+
+\paragraph{Diet.}
+The MDS cohort is generated by \texttt{generate\_mediterranean\_diet\_dataset}
+(seed 2024, 200 profiles). That file is not present in the repository, and the
+classifier does not consume it in any case: the ILS's MDS term comes from an
+inline proxy defined in \texttt{microbiome\_analysis.py}, discussed next.
+
+\paragraph{Citation.}
+The accepted abstract cites ``Rampelli et al., \emph{Current Biology}
+(2015)''. We were unable to locate a record matching that combination. The
+two nearest real records are Rampelli et al.\ (2013,
+\emph{Aging})~\cite{rampelli2015} and Biagi et al.\ (2016, \emph{Current
+Biology})~\cite{biagi2016}. Both are cited here; the author should confirm
+which was intended.
+
+% ===========================================================================
+\section{Why the Classifier Achieves AUC = 1.000}
+\label{sec:leakage}
+% ===========================================================================
+
+This section reports the audit's principal finding. It is a negative result
+about our own pipeline, and it is reproducible from the committed code in a
+few lines.
+
+\subsection{The mechanism}
+
+The ILS's diet term is constructed in
+\texttt{src/analysis/microbiome\_analysis.py} by mapping the group label
+directly to a numeric value and adding Gaussian noise:
+
+\begin{quote}\small\ttfamily
+group\_mds = \{"young": 5.2, "elderly": 4.8, "centenarian": 4.1\}\\
+df["mds\_proxy"] = df["group"].map(group\_mds) + np.random.normal(0, 0.4, len(df))
+\end{quote}
+
+The centenarian and young means differ by $1.1$ with a standard deviation of
+$0.4$, i.e.\ a separation of $2.75\sigma$ per sample. At $n=11$ and $n=12$,
+complete separation is the overwhelmingly likely outcome. The taxon term has
+the same structure by a different route: the proxy generator draws every taxon
+abundance from a group-specific mean, so the mean abundance of the three
+health-associated taxa is likewise a monotone function of the label plus
+noise.
+
+In short, four of the six features --- $z_{\mathrm{MDS}}$,
+$z_{\mathrm{taxa}}$, and the ILS that averages them, with $z_{\mathrm{div}}$
+the only partial exception --- are functions of the target. This is target
+leakage in the canonical sense of Kaufman et
+al.~\cite{kaufman2012leakage}.
+
+\subsection{Confirmation}
+
+We verified this directly on the committed artifacts by computing the
+single-feature AUC of each ILS component on the 23 classification samples:
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}lc@{}}
+\toprule
+\textbf{Feature (used alone)} & \textbf{AUC} \\
+\midrule
+$z_{\mathrm{MDS}}$   & 1.000 \\
+$z_{\mathrm{taxa}}$  & 1.000 \\
+$\mathrm{ILS}$       & 1.000 \\
+$z_{\mathrm{div}}$   & 0.561 \\
+\bottomrule
+\end{tabular}
+\caption{Single-feature AUCs recomputed from
+\texttt{data/processed/microbiome/microbiome\_processed.csv} through
+\texttt{integrated\_longevity\_score()}. No classifier is involved; these are
+raw score AUCs. Two individual features separate the classes perfectly on
+their own.}
+\label{tab:singlefeature}
+\end{table}
+% Recomputed via src/analysis/microbiome_analysis.integrated_longevity_score
+% on data/processed/microbiome/microbiome_processed.csv:
+% ILS 1.0, ils_mds 1.0, ils_taxa 1.0, ils_diversity 0.5606
+
+No gradient boosting is needed. A threshold on a single label-derived feature
+achieves the reported performance. The gradient boosting model, the repeated
+cross-validation, and the repeated holdouts are all faithfully implemented and
+all correctly report perfect separation of a perfectly separable synthetic
+dataset.
+
+\subsection{Why the permutation test did not catch it}
+
+The permutation baseline behaved exactly as designed. Permuting the labels
+destroys the association between features and target, so the classifier drops
+to chance ($0.493 \pm 0.143$) and the observed AUC is extreme against that
+null, yielding $p=0.0099$ --- the minimum attainable value at $B=100$.
+
+But the null hypothesis a permutation test evaluates is that features and
+labels are statistically independent~\cite{ojala2010permutation}. When the
+features were \emph{constructed from} the labels, that null is false by
+construction, and rejecting it is uninformative. A permutation test detects
+the absence of signal; it cannot distinguish signal that comes from biology
+from signal that comes from the feature-construction code. The same limitation
+applies to repeated cross-validation and repeated holdout: both resample the
+data, and leakage that is baked into the features survives every resampling.
+
+This is, we think, the most useful thing in the paper. All three diagnostics
+in the accepted abstract were correctly implemented, correctly reported, and
+collectively unable to detect the actual problem. Detecting it required
+reading the feature-construction code. Diagnostics that resample data cannot
+audit provenance; only provenance auditing can.
+
+\todo{Recommended remediation, in order: (1) delete the label-to-value MDS
+mapping and either supply real per-subject dietary data or drop the MDS term
+entirely; (2) re-run the classifier on $z_{\mathrm{div}}$ and raw taxon
+abundances only, and report whatever AUC results, however low; (3) add a
+standing unit test that fails if any model feature achieves single-feature
+AUC $>0.95$; (4) do not report classification performance on synthetic data
+except as a software positive control.}
+
+% ===========================================================================
+\section{Discussion}
+% ===========================================================================
+
+Stripping away the results that do not survive the audit leaves a smaller but
+intact contribution.
+
+\paragraph{The architecture is the result.}
+CLA demonstrates that the full chain --- normalisation, differential
+expression, compositional microbiome analysis, interpretable feature fusion,
+supervised classification with diagnostics, dense retrieval over a curated
+corpus, and grounded natural-language generation --- fits on a laptop with no
+network dependency at inference time. Each stage uses a standard, citable
+method rather than a bespoke one, which makes the pipeline a plausible
+starting scaffold for a group that has real data and cannot move it off
+premises. The privacy property is topological and therefore robust: there is
+no endpoint to trust because there is no endpoint.
+
+\paragraph{Interpretability made the audit possible.}
+Had the fused score been a learned embedding rather than the fixed-weight
+linear combination of Equation~\ref{eq:ils}, the leakage would have been much
+harder to localise. The same transparency that was intended to serve
+clinicians served the audit. This is an argument for simple fusion in
+small-cohort settings that generalises beyond this project.
+
+\paragraph{On the value of a failed validation.}
+The accepted abstract framed AUC $=1.000$ carefully --- it flagged the value
+as suspicious, added three diagnostics, and positioned the work as
+hypothesis-generating. That was the right instinct and, within the space of
+data-resampling diagnostics, the right response. It was nevertheless
+insufficient, and the gap between ``ran the standard robustness checks'' and
+``knows where the features came from'' is exactly where Kapoor and
+Narayanan~\cite{kapoor2023leakage} locate a large share of irreproducible
+ML-for-science results. Publishing that gap concretely, with the code that
+produced it, is more useful to the field than publishing the AUC would have
+been.
+
+\paragraph{What would make the biology real.}
+The pipeline is data-agnostic: swapping the synthetic generators for a real
+expression matrix and a real abundance table requires changing two file paths.
+The obstacles are the ones the field already knows --- obtaining a genuine
+centenarian PBMC series under an accurate accession, obtaining per-subject
+dietary instruments rather than a group-level proxy, and accepting that with
+$n$ in the tens, cross-validated AUCs carry error bars far wider than point
+estimates suggest~\cite{varoquaux2018smallsample}.
+
+% ===========================================================================
+\section{Limitations}
+\label{sec:limitations}
+% ===========================================================================
+
+\begin{enumerate}
+  \item \textbf{The Mediterranean Diet Score cohort is synthetic, and its
+        operative form is worse than synthetic --- it is label-derived.}
+        The repository contains a Trichopoulou-style MDS generator, but the
+        classifier never consumes it. The MDS term actually used is a
+        three-value lookup on the group label plus $\mathcal{N}(0, 0.4^2)$
+        noise. No dietary instrument was administered to anyone. Every
+        statement in this paper involving diet describes code, not nutrition.
+
+  \item \textbf{The microbiome data are a proxy generator, not the Rampelli
+        cohort.} Ten taxa with hard-coded group means, seeded at 42.
+        Richness is constant at 10 across all samples; the recomputed Shannon
+        values do not reproduce the generator's intended monotonic decline;
+        and the significant Kruskal--Wallis result is a property of the
+        generator's parameters. The published cohort was never downloaded.
+
+  \item \textbf{The transcriptomic data are synthetic and the cited accession
+        appears incorrect.} Expression values come from a seeded lognormal
+        draw with hard-coded fold changes. GSE81089, the accession cited,
+        appears to be a lung tissue RNA-seq series rather than centenarian
+        PBMCs.
+
+  \item \textbf{The classifier result is a leakage artifact.} See
+        Section~\ref{sec:leakage}. AUC $=1.000$ is not evidence of
+        separability in any biological sense, and the permutation,
+        repeated-CV, and repeated-holdout diagnostics cannot establish
+        otherwise.
+
+  \item \textbf{The three differential-expression contrasts are not
+        comparable.} They were computed on differently sized matrices
+        (120 genes $\times$ 45 samples versus 320 genes $\times$ 27 samples),
+        so the abstract's ``signal concentrated at the extremes'' inference
+        is withdrawn.
+
+  \item \textbf{Sample sizes are far below what the analysis assumes.}
+        $n=23$ for classification, $n=36$ for diversity testing. Even absent
+        leakage, cross-validated performance estimates at this scale are
+        dominated by partition variance~\cite{varoquaux2018smallsample}.
+
+  \item \textbf{The RAG knowledge base is small and unevaluated.} Ten
+        hand-written fact cards, no persisted index in the repository, no
+        retrieval quality measurement (no recall@$k$, no answer-grounding
+        assessment, no comparison against a no-retrieval baseline). Fact-card
+        content is asserted from the literature but was not independently
+        verified statement by statement.
+
+  \item \textbf{The on-device generation layer has no preserved output.} No
+        demo transcript was retained, so we make no claim about answer
+        quality, faithfulness to retrieved context, or hallucination rate.
+        Models at the 1B scale are known to degrade on multi-hop reasoning and
+        to confabulate under distribution shift; nothing here measures whether
+        \texttt{llama3.2:1b} avoids that in this domain.
+
+  \item \textbf{No external validation of any component.} No held-out cohort,
+        no comparison against epigenetic clocks~\cite{horvath2013} or any
+        other established ageing biomarker, no clinical evaluation.
+
+  \item \textbf{Reproducibility caveat.} The two entry points
+        (\texttt{run\_full\_pipeline.py} and
+        \texttt{run\_abstract\_pipeline.py}) write to overlapping output
+        paths, so committed artifacts reflect a mixture of runs. This is how
+        the incomparable differential-expression tables arose, and it means
+        the repository state is not a single reproducible execution.
+\end{enumerate}
+
+% ===========================================================================
+\section{Ethics and Privacy Statement}
+% ===========================================================================
+
+\paragraph{Human subjects.}
+This work involved no human participants and no human-derived data. Every
+dataset analysed was generated programmatically within the repository by
+seeded random-number generators. No IRB review was required or sought. Should
+the pipeline later be applied to real cohorts, the applicable approvals and
+consent for secondary use of any public repository data would be required
+before any analysis.
+
+\paragraph{Privacy architecture.}
+CLA's privacy claim is structural. After setup, retrieval reads a local
+directory and generation posts to \texttt{localhost}; no participant-level
+data, derived score, or user query is transmitted anywhere. Against federated
+learning~\cite{rieke2020fl} or differential privacy~\cite{dwork2014dp} this
+is a weaker formal guarantee but a far simpler threat model: no aggregation
+server, no gradient exchange, no privacy budget. It does not defend against a
+compromised host and satisfies no specific regulatory framework on its own;
+deployment on real data would require the usual controls (encryption at rest,
+access control, audit logging), which are outside this implementation's
+scope.
+
+\paragraph{Clinical safety.}
+The agent's system prompt forbids personal medical advice and requires answers
+to be grounded in retrieved context, with an explicit instruction to state
+when context is insufficient. These are prompt-level mitigations only. They
+are not verified, not adversarially tested, and not a substitute for clinical
+governance. CLA must not be used to inform any individual's health decisions.
+
+\paragraph{Scientific integrity.}
+This preprint corrects the record on work that passed peer review: the
+classifier result in the accepted abstract is a leakage artifact, the stated
+data sources were not the data analysed, and the cited GEO accession appears
+to be mis-attributed. We considered publishing without these corrections and
+rejected that option. A peer-reviewed result the authors have since found
+unsupported should be corrected in public, and the correction is more
+informative than the original claim.
+
+\paragraph{Author contributions and status.}
+This work was conducted by secondary-school students. It was accepted as a
+poster at ACM BCB 2026 and not presented because the registration fee could
+not be met. It has not been retracted, because it was never published.
+
+% ===========================================================================
+\section{Conclusion}
+% ===========================================================================
+
+CLA is a working, fully local pipeline that carries multi-omics data from raw
+matrices through interpretable fusion and supervised modelling to
+retrieval-grounded natural-language reasoning on a small on-device model,
+with no network dependency at inference time. That architecture, and its
+reference implementation, is the contribution we stand behind.
+
+The quantitative results it produced are not evidence about centenarian
+biology: they were computed on synthetic and proxy cohorts, the abstract's
+data-source attributions do not match the runs that produced the numbers, and
+the headline AUC of 1.000 is fully explained by target leakage in the
+feature-construction code --- which the permutation, repeated-CV, and
+repeated-holdout diagnostics were all structurally incapable of detecting.
+We report this because the failure is more transferable than the finding would
+have been. Resampling diagnostics test whether a model's performance could
+have arisen by chance; they cannot test where the features came from. In
+small-cohort multi-omics work, where perfect or near-perfect separation is
+common and rarely real, provenance auditing --- reading the code that
+constructs each feature and checking whether the label could have entered it
+--- belongs in the standard validation checklist alongside cross-validation.
+Our own accepted abstract is the worked example.
+
+% ===========================================================================
+\section*{Data and Code Availability}
+% ===========================================================================
+
+All code, generated datasets, artifact files, and the LaTeX source of this
+manuscript are in the project repository. Every number in
+Section~\ref{sec:results} is annotated in the manuscript source with the file
+it was read from. Figures are either reproduced unmodified from the accepted
+poster or rendered directly from artifact CSV/JSON files by
+\texttt{paper/make\_paper\_figures.py}, which computes no new statistics.
+
+\todo{Before arXiv submission: (1) add the public repository URL here;
+(2) confirm the \% VERIFY entries flagged in \texttt{references.bib};
+(3) confirm co-author agreement on the corrections in
+Sections~\ref{sec:provenance} and~\ref{sec:leakage}, since they revise a
+peer-reviewed claim; (4) choose arXiv categories --- \texttt{q-bio.QM} as
+primary with \texttt{cs.LG} cross-list is the natural fit.}
+
+% ===========================================================================
+\section*{Acknowledgements}
+% ===========================================================================
+
+We thank the ACM BCB 2026 reviewers, whose acceptance of the short version
+prompted the expanded analysis that produced the corrections reported here.
+
+{\footnotesize
+\setlength{\bibsep}{1pt plus 0.3ex}
+\bibliographystyle{plainnat}
+\bibliography{references}
+}
+
+\appendix
+
+% ===========================================================================
+\section{Artifact Index}
+% ===========================================================================
+
+Every file underlying a reported number, relative to
+\texttt{calabrian-longevity-agent/}.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{File} & \textbf{Supplies} \\
+\midrule
+\texttt{data/raw/transcriptomics/synthetic\_expression\_matrix.csv} &
+  Simulated expression, $120 \times 45$ \\
+\texttt{data/raw/transcriptomics/synthetic\_sample\_groups.csv} &
+  Group labels, 15 per stratum \\
+\texttt{data/processed/transcriptomics/DE\_centenarian\_vs\_young.csv} &
+  55 DEGs (27 up, 28 down); min FDR $3.16\times10^{-12}$ \\
+\texttt{data/processed/transcriptomics/DE\_centenarian\_vs\_septua.csv} &
+  0 DEGs; 320 genes tested \\
+\texttt{data/processed/transcriptomics/DE\_septuagenarian\_vs\_young.csv} &
+  0 DEGs; 320 genes tested \\
+\texttt{data/processed/transcriptomics/expression\_normalized.csv} &
+  $320 \times 27$ matrix (earlier run) \\
+\texttt{data/raw/microbiome/Rampelli2015\_proxy.csv} &
+  Proxy microbiome, 36 samples, 10 taxa \\
+\texttt{data/processed/microbiome/microbiome\_processed.csv} &
+  Shannon, richness, group sizes 11/13/12 \\
+\texttt{data/processed/microbiome/bray\_curtis\_distance.csv} &
+  $36 \times 36$ beta-diversity matrix \\
+\texttt{data/processed/microbiome/microbiome\_clr.csv} &
+  CLR-transformed abundances \\
+\texttt{outputs/results/robustness\_summary.json} &
+  $n=23$, 6 features, all AUC summary statistics \\
+\texttt{outputs/results/repeated\_cv\_auc.csv} & 20 repeated-CV AUCs \\
+\texttt{outputs/results/holdout\_auc.csv} & 50 holdout AUCs \\
+\texttt{outputs/results/permutation\_auc.csv} & 100 permutation AUCs \\
+\texttt{outputs/results/feature\_importances.csv} & Impurity importances \\
+\texttt{outputs/results/shap\_values.csv} & Per-sample SHAP, 23 rows \\
+\texttt{outputs/results/roc\_fpr.txt}, \texttt{roc\_tpr.txt} & ROC vectors \\
+\texttt{outputs/abstract/workflow.pdf} & Figure~\ref{fig:workflow} \\
+\texttt{outputs/abstract/results\_summary.pdf} &
+  Figure~\ref{fig:results_summary} \\
+\texttt{outputs/poster/CLA\_ACM\_BCB\_2026\_full\_poster.pdf} &
+  Accepted poster \\
+\texttt{src/rag/build\_knowledge\_base.py} & 10 fact cards \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Referenced but absent.} \texttt{outputs/figures/} (empty),
+\texttt{outputs/tables/} (empty), \texttt{data/embeddings/},
+\texttt{data/raw/diet/}, \texttt{data/raw/pathways/},
+\texttt{data/raw/literature/},
+\texttt{outputs/results/cla\_demo\_session.csv},
+\texttt{outputs/results/integrated\_longevity\_scores.csv},
+\texttt{data/raw/transcriptomics/GSE81089\_*}.
+
+% ===========================================================================
+\section{Reproducing the Leakage Check}
+% ===========================================================================
+
+\begin{quote}\small\ttfamily
+import pandas as pd\\
+from sklearn.metrics import roc\_auc\_score\\
+from src.analysis.microbiome\_analysis import integrated\_longevity\_score\\
+\\
+m = pd.read\_csv("data/processed/microbiome/microbiome\_processed.csv")\\
+de = pd.read\_csv("data/processed/transcriptomics/DE\_centenarian\_vs\_young.csv")\\
+ils = integrated\_longevity\_score(m, de)\\
+sub = ils[ils.group.isin(["centenarian", "young"])]\\
+y = (sub.group == "centenarian").astype(int)\\
+for f in ["ILS", "ils\_mds", "ils\_taxa", "ils\_diversity"]:\\
+\hspace*{2em}a = roc\_auc\_score(y, sub[f]); print(f, round(max(a, 1 - a), 4))
+\end{quote}
+
+\noindent Expected output: \texttt{ILS 1.0}, \texttt{ils\_mds 1.0},
+\texttt{ils\_taxa 1.0}, \texttt{ils\_diversity 0.5606}.
+
+\end{document}
