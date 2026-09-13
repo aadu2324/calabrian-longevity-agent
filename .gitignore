@@ -80,3 +80,19 @@ logs/
 # OS
 .DS_Store
 Thumbs.db
+
+# ---------------------------------------------------------------------------
+# CLA preprint artifacts.
+# paper/main.tex cites these files by path as the provenance record for every
+# number in the manuscript, and the Data and Code Availability statement says
+# the repository contains them. They are therefore tracked despite the generic
+# rules above. LaTeX detritus inside outputs/ stays ignored via the *.aux,
+# *.log, *.out and *.fls rules, which still apply.
+# ---------------------------------------------------------------------------
+!calabrian-longevity-agent/outputs/
+!calabrian-longevity-agent/**/*.csv
+calabrian-longevity-agent/**/__pycache__/
+
+# Local tooling caches, not project content.
+.claude/
+graphify-out/

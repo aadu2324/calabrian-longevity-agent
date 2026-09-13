@@ -1,0 +1,16 @@
+{
+  "n_samples": 23,
+  "n_features": 6,
+  "cv_auc": 1.0,
+  "repeated_cv_auc_mean": 1.0,
+  "repeated_cv_auc_std": 0.0,
+  "repeated_cv_auc_min": 1.0,
+  "repeated_cv_auc_max": 1.0,
+  "holdout_auc_mean": 1.0,
+  "holdout_auc_std": 0.0,
+  "holdout_auc_min": 1.0,
+  "holdout_auc_max": 1.0,
+  "perm_auc_mean": 0.49280303030303024,
+  "perm_auc_std": 0.14294164285179461,
+  "perm_p_value": 0.009900990099009901
+}
