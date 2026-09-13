@@ -1,0 +1,153 @@
+arXiv submission metadata -- CLA preprint
+Prepared 2026-09-12. Paste each block into the matching field on arXiv.
+Everything below is plain text; no LaTeX macros, since arXiv's metadata
+fields do not render them.
+
+===========================================================================
+TITLE
+===========================================================================
+
+CLA: A Privacy-Preserving On-Device Agentic Pipeline for Multi-Omics
+Longevity Reasoning -- Architecture, Simulation-Based Evaluation, and a
+Provenance Audit of an Apparently Perfect Classifier
+
+  (If you would rather keep the title short, use only the part before the
+  dash. The subtitle is worth keeping: it signals up front that this is an
+  audit of a negative result, which is what the paper actually delivers.)
+
+===========================================================================
+AUTHORS
+===========================================================================
+
+Aadarsh Sivaraman, Pranav Gadde, Pratayanch Sav, Naga Mudda, Krithik Mudda
+
+  With affiliations, in arXiv's parenthetical convention:
+
+Aadarsh Sivaraman (1), Pranav Gadde (1), Pratayanch Sav (1), Naga Mudda (1),
+Krithik Mudda (2) ((1) Illinois Mathematics and Science Academy, Aurora,
+Illinois, USA, (2) Neuqua Valley High School, Naperville, Illinois, USA)
+
+===========================================================================
+ABSTRACT
+===========================================================================
+
+We describe the Calabrian Longevity Agent (CLA), a fully local,
+privacy-preserving software pipeline that couples multi-omics feature fusion
+with retrieval-augmented generation (RAG) and on-device small-language-model
+inference for longevity-oriented reasoning. A short version of this work was
+peer-reviewed and accepted as a poster at ACM BCB 2026; this preprint expands
+that artifact with full methodological detail and, critically, with a
+provenance audit of its own results. CLA implements an end-to-end path from
+expression matrices and taxon abundance tables through differential
+expression, alpha- and beta-diversity estimation, an interpretable Integrated
+Longevity Score (ILS), a gradient boosting classifier with permutation and
+repeated-split diagnostics, a local ChromaDB vector store, and an
+Ollama-hosted small language model. No component requires a network
+connection at inference time and no participant-level data leaves the host.
+
+All quantitative results reported here were produced by this pipeline on
+synthetic and proxy cohorts generated within the repository, not on primary
+human data. On a 120-gene by 45-sample simulated expression matrix the
+differential-expression stage recovers 55 genes at FDR < 0.05 and
+|log2 fold change| > 1; on a 36-sample proxy microbiome table the
+Kruskal-Wallis test on Shannon diversity returns p = 7.89e-5; and the ILS
+classifier attains a cross-validated AUC = 1.000 with a label-permutation
+null of 0.493 +/- 0.143 (p = 0.0099). We then show, by tracing the
+feature-construction code, that the perfect AUC is fully explained by target
+leakage: two of the six model features are deterministic functions of the
+group label plus small Gaussian noise, and each alone achieves AUC = 1.000.
+Label permutation cannot detect this failure mode, and did not. We report
+this negative result openly because it is the most transferable finding in
+the work: permutation baselines are not a leakage test, and a synthetic
+cohort whose features are drawn from label-conditioned distributions will
+validate any classifier.
+
+CLA should therefore be read as a reusable architecture and reference
+implementation for privacy-preserving on-device biomedical reasoning, and as
+a worked case study in provenance auditing -- not as evidence about
+centenarian biology.
+
+===========================================================================
+COMMENTS
+===========================================================================
+
+14 pages, 5 figures, 3 tables. Expanded preprint of a short version
+peer-reviewed and accepted as a poster at ACM BCB 2026; the poster was not
+presented. All reported results were computed on synthetic and proxy cohorts
+generated within the repository, not on human data. Includes a provenance
+audit that traces the reported AUC of 1.000 to target leakage in the
+feature-construction code, and a public correction of the accepted abstract's
+data-source attributions.
+
+===========================================================================
+CATEGORIES
+===========================================================================
+
+Primary:    cs.LG   (Machine Learning)
+Cross-list: q-bio.QM (Quantitative Methods)
+
+I agree with your suggestion. Reasoning, and the one thing to be aware of:
+
+  - The paper's transferable contribution is an ML-validation result --
+    permutation tests, repeated CV and repeated holdout are all structurally
+    incapable of detecting leakage baked into feature construction. That is
+    cs.LG territory, and it is where the closest prior work (Kapoor and
+    Narayanan; Kaufman et al.; Varoquaux) sits.
+  - The paper explicitly disclaims biological findings. Filing q-bio.QM as
+    primary would put a paper whose own conclusion is "this is not evidence
+    about centenarian biology" in front of a primarily biological audience.
+  - q-bio.QM as cross-list still reaches the bioinformatics readers who most
+    need the cautionary result, since the pipeline is a multi-omics one.
+
+  Be aware: the manuscript source previously carried an author note
+  recommending the reverse (q-bio.QM primary, cs.LG cross-list). That note is
+  now suppressed, so there is no contradiction in the PDF -- but it was a
+  real prior intention, so confirm with your co-authors that cs.LG primary is
+  what you all want.
+
+  I considered and rejected adding cs.IR or cs.CL as further cross-lists. The
+  RAG and generation layers are described but not evaluated -- the paper
+  reports no retrieval or answer-quality measurement at all -- so a listing
+  in those categories would promise readers something the paper does not
+  deliver.
+
+===========================================================================
+LICENCE
+===========================================================================
+
+Select: Creative Commons Attribution 4.0 International (CC BY 4.0)
+
+  This is the choice you confirmed. Two things to know before you click it:
+
+  - The licence selection is permanent. arXiv will not change it after
+    announcement, so read the radio button before submitting.
+  - CC BY permits commercial reuse and derivative works, including inclusion
+    in training corpora, as long as you are credited. That is the normal
+    choice for a preprint not seeking a venue, which is your situation.
+
+  Note also that arXiv requires you to have the right to grant the licence.
+  With five authors, confirm all five agree -- both to CC BY and to the
+  corrections in the Provenance Audit and Leakage sections, since those
+  revise a claim that passed peer review.
+
+===========================================================================
+FILES TO UPLOAD
+===========================================================================
+
+Upload the single file:  paper/arxiv-submission.tar.gz  (64 KB)
+
+Contents:
+  main.tex
+  main.bbl
+  figures/workflow.pdf
+  figures/volcano.pdf
+  figures/alpha_diversity.pdf
+  figures/results_summary.pdf
+  figures/shap_mean_abs.pdf
+  figures/permutation_null.pdf
+
+Do not also upload main.pdf. arXiv treats a submission containing a PDF as a
+PDF-only submission and will not build the TeX.
+
+To rebuild and re-verify the tarball after any edit:
+  bash paper/make_arxiv_tarball.sh
