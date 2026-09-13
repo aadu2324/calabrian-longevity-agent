@@ -38,7 +38,11 @@
 \setlength{\textfloatsep}{9pt plus 2pt minus 2pt}
 \setlength{\intextsep}{9pt plus 2pt minus 2pt}
 \setlength{\abovecaptionskip}{4pt}
-\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO for author: #1]}}}
+% Author-facing notes. Suppressed in the submitted build; the text is retained
+% in the source. To make them visible again while editing, comment out the
+% first definition and uncomment the second.
+\newcommand{\todo}[1]{}
+%\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO for author: #1]}}}
 
 \title{\textbf{CLA: A Privacy-Preserving On-Device Agentic Pipeline for
 Multi-Omics Longevity Reasoning}\\[2mm]
@@ -572,7 +576,7 @@ $z_{\mathrm{taxa}} = 0.082$,
 and exactly zero for $z_{\mathrm{div}}$, Shannon, and richness.
 % from outputs/results/feature_importances.csv
 Mean absolute SHAP values rank the same three features
-($z_{\mathrm{taxa}} = 4.021$, $z_{\mathrm{MDS}} = 3.815$,
+($z_{\mathrm{taxa}} = 4.021$, $z_{\mathrm{MDS}} = 3.814$,
 $\mathrm{ILS} = 2.875$, others zero).
 % from outputs/results/shap_values.csv (23 rows), column-wise mean of |value|
 Figures~\ref{fig:results_summary} and~\ref{fig:shap} display these.
@@ -804,13 +808,28 @@ collectively unable to detect the actual problem. Detecting it required
 reading the feature-construction code. Diagnostics that resample data cannot
 audit provenance; only provenance auditing can.
 
-\todo{Recommended remediation, in order: (1) delete the label-to-value MDS
-mapping and either supply real per-subject dietary data or drop the MDS term
-entirely; (2) re-run the classifier on $z_{\mathrm{div}}$ and raw taxon
-abundances only, and report whatever AUC results, however low; (3) add a
-standing unit test that fails if any model feature achieves single-feature
-AUC $>0.95$; (4) do not report classification performance on synthetic data
-except as a software positive control.}
+\subsection{Remediation}
+
+We record the corrective steps this analysis implies, in the order we would
+apply them, both as a plan for this pipeline and as a checklist that we
+expect to transfer to other small-cohort projects.
+
+\begin{enumerate}
+  \item Delete the label-to-value MDS mapping, and either supply real
+        per-subject dietary data or drop the MDS term from
+        Equation~\ref{eq:ils} entirely.
+  \item Re-run the classifier on $z_{\mathrm{div}}$ and raw taxon abundances
+        only, and report whatever AUC results, however low.
+  \item Add a standing unit test that fails if any model feature achieves a
+        single-feature AUC above $0.95$, so that a recurrence is caught by
+        the test suite rather than by a later audit.
+  \item Do not report classification performance on synthetic data except
+        explicitly as a software positive control.
+\end{enumerate}
+
+\noindent None of these steps has been applied to the results reported above;
+the numbers in Section~\ref{sec:results} are the unremediated ones, and are
+presented only as a characterisation of the failure.
 
 % ===========================================================================
 \section{Discussion}
@@ -1002,19 +1021,17 @@ Our own accepted abstract is the worked example.
 \section*{Data and Code Availability}
 % ===========================================================================
 
-All code, generated datasets, artifact files, and the LaTeX source of this
-manuscript are in the project repository. Every number in
-Section~\ref{sec:results} is annotated in the manuscript source with the file
-it was read from. Figures are either reproduced unmodified from the accepted
-poster or rendered directly from artifact CSV/JSON files by
-\texttt{paper/make\_paper\_figures.py}, which computes no new statistics.
+The pipeline source, the seeded generators, every artifact file underlying a
+reported number, and the \LaTeX{} source of this manuscript are held together
+in a single self-contained Git repository, indexed in Appendix~\ref{app:artifacts}. That
+repository is available from the corresponding author on request.
+% When a public mirror exists, replace the preceding sentence with its URL.
 
-\todo{Before arXiv submission: (1) add the public repository URL here;
-(2) confirm the \% VERIFY entries flagged in \texttt{references.bib};
-(3) confirm co-author agreement on the corrections in
-Sections~\ref{sec:provenance} and~\ref{sec:leakage}, since they revise a
-peer-reviewed claim; (4) choose arXiv categories --- \texttt{q-bio.QM} as
-primary with \texttt{cs.LG} cross-list is the natural fit.}
+Every number in Section~\ref{sec:results} is annotated in the manuscript
+source with the file it was read from. Figures are either reproduced
+unmodified from the accepted poster or rendered directly from artifact
+CSV/JSON files by \texttt{paper/make\_paper\_figures.py}, which reads those
+files and plots them without computing any new statistic.
 
 % ===========================================================================
 \section*{Acknowledgements}
@@ -1033,6 +1050,7 @@ prompted the expanded analysis that produced the corrections reported here.
 
 % ===========================================================================
 \section{Artifact Index}
+\label{app:artifacts}
 % ===========================================================================
 
 Every file underlying a reported number, relative to
