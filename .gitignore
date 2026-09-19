@@ -96,3 +96,11 @@ calabrian-longevity-agent/**/__pycache__/
 # Local tooling caches, not project content.
 .claude/
 graphify-out/
+
+# Accepted-abstract source. Carries all five co-authors' personal email
+# addresses; the preprint publishes only the corresponding author's. Kept
+# locally, never committed. Not cited in the manuscript's Artifact Index, so
+# the provenance record is unaffected. outputs/poster/ remains the committed
+# record of the ACM BCB 2026 submission.
+calabrian-longevity-agent/outputs/abstract/abstract.tex
+calabrian-longevity-agent/outputs/abstract/abstract.pdf
