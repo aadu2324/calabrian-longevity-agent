@@ -56,7 +56,7 @@ for Biological Discovery (AgenticLS). Do not distribute.}
 Agentic discovery pipelines increasingly validate their own results, and the
 checks they reach for are resampling diagnostics. We report a case where those
 diagnostics certified a result that was entirely an artifact, and we test what
-would have caught it. The Calabrian Longevity Agent (CLA) is a fully local
+would have caught it. The audited system, CLA, is a fully local
 pipeline coupling multi-omics feature fusion and a gradient-boosting classifier
 with a retrieval-augmented, on-device language model. \textbf{All data in this
 paper are synthetic}: every number was computed on cohorts produced by seeded
@@ -64,8 +64,7 @@ generators, not on human data. On a 23-sample task the classifier reached a
 cross-validated AUC of 1.000, confirmed by 20 repeated CVs, 50 repeated
 holdouts, and a permutation test ($p=0.0099$) --- and that AUC was entirely
 target leakage: two features are functions of the group label plus noise and
-each alone separates the classes perfectly. An earlier version with this
-result intact passed peer review. We then (i) re-execute the pipeline, which
+each alone separates the classes perfectly. We then (i) re-execute the pipeline, which
 reproduces every reported classifier value except the permutation null;
 (ii) show that removing the obvious leak is not enough (a second route through
 the data generator keeps the AUC at 1.000, and only the unleaked features fall
@@ -82,20 +81,20 @@ not only resample them.
 % ===========================================================================
 
 LLM-based agents now plan analyses, call tools, write and execute code, and
-report findings across the life sciences~\cite{gao2024agents,boiko2023coscientist,bran2024chemcrow,roohani2024biodiscoveryagent,lu2024aiscientist}.
+report findings across the life sciences~\citep{gao2024agents,boiko2023coscientist,bran2024chemcrow,roohani2024biodiscoveryagent,lu2024aiscientist}.
 As more of the loop is automated, the \emph{verification} step becomes
 load-bearing: whatever checks the pipeline runs on its own outputs decide what
 is reported upward. For a supervised model on a small cohort, the checks an
 analyst --- human or agent --- reaches for first are cross-validation,
-repeated holdout, and a label-permutation test~\cite{ojala2010permutation}.
+repeated holdout, and a label-permutation test~\citep{ojala2010permutation}.
 
 This paper is a worked example of those checks failing silently. CLA is an
 offline pipeline that takes an expression matrix and a taxon abundance table
 through differential expression, diversity analysis, a fixed-weight fused
 score, and a gradient-boosting classifier with three robustness diagnostics,
 and exposes the results through a retrieval-augmented, on-device language model.
-An earlier two-page version was accepted as a peer-reviewed poster abstract
-(venue withheld for review) but was never presented or published. It reported a classifier AUC of 1.000,
+An earlier two-page version was accepted as a poster abstract (venue withheld
+for review) but was never presented or published. It reported a classifier AUC of 1.000,
 flagged the value as suspicious, and supported it with all three diagnostics,
 every one of which passed. Re-deriving each reported number from the
 repository's artifact files showed that this AUC is target leakage, that the
@@ -124,22 +123,20 @@ needed to locate the failure.
 
 \paragraph{Agents for scientific discovery.}
 Tool-using LLM agents have been applied to chemical synthesis
-planning and execution~\cite{boiko2023coscientist,bran2024chemcrow}, genetic
-perturbation design~\cite{roohani2024biodiscoveryagent}, and end-to-end
-automated research~\cite{lu2024aiscientist}; Gao et al.~\cite{gao2024agents}
+planning and execution~\citep{boiko2023coscientist,bran2024chemcrow}, genetic
+perturbation design~\citep{roohani2024biodiscoveryagent}, and end-to-end
+automated research~\citep{lu2024aiscientist}; \citet{gao2024agents}
 survey the biomedical setting. Our case concerns that verification
 layer, not agent capability.
 
 \paragraph{Leakage and validation.}
-Kaufman et al.~\cite{kaufman2012leakage} formalised leakage as target
-information entering the training representation; Kapoor and
-Narayanan~\cite{kapoor2023leakage} documented its prevalence across ML-based
+\citet{kaufman2012leakage} formalised leakage as target
+information entering the training representation; \citet{kapoor2023leakage} documented its prevalence across ML-based
 science, including features derived from label-related quantities.
-Varoquaux~\cite{varoquaux2018smallsample} showed that cross-validated
-estimates on small samples have wide error bars. Ojala and
-Garriga~\cite{ojala2010permutation} define the permutation test we used; its
+\citet{varoquaux2018smallsample} showed that cross-validated
+estimates on small samples have wide error bars. \citet{ojala2010permutation} define the permutation test we used; its
 null is independence of features and labels, which is exactly what a
-label-conditioned generator violates. Chen et al.~\cite{chen2021synthetic}
+label-conditioned generator violates. \citet{chen2021synthetic}
 discuss the limits of synthetic data for validating health ML models.
 
 % ===========================================================================
@@ -151,20 +148,22 @@ CLA is a single Python repository organised into data, analysis, retrieval,
 agent, and visualisation packages (Figure~\ref{fig:workflow}). After a
 one-time setup, no component makes an outbound network call: retrieval reads a
 local ChromaDB store of \texttt{all-MiniLM-L6-v2}
-embeddings~\cite{reimers2019sbert,wang2020minilm}, and generation posts to a
+embeddings~\citep{reimers2019sbert,wang2020minilm}, and generation posts to a
 loopback Ollama server running a small instruction-tuned model
 (\texttt{llama3.2:1b} by default, \texttt{phi4-mini} as the
-alternate)~\cite{lewis2020rag,dubey2024llama3,abdin2024phi4}.
+alternate)~\citep{lewis2020rag,dubey2024llama3,abdin2024phi4}.
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=0.78\linewidth]{workflow.pdf}
-  \caption{CLA workflow, reproduced unmodified from the earlier version.
-  \textbf{Two corrections.} (1) The data boxes name GSE81089 and Rampelli et
+  \includegraphics[width=0.92\linewidth]{workflow_anon.png}
+  \caption{CLA workflow, reproduced from the earlier version (title band cropped
+  for anonymity). \textbf{Three corrections.} (1) The data boxes name GSE81089 and Rampelli et
   al.; the runs behind every number here used the repository's synthetic
   generators instead (Section~\ref{sec:provenance}). (2) The ``AUC 1.000''
   box is the leaked result; Section~\ref{sec:leakage} shows it is fully
-  explained by target leakage in the feature construction.}
+  explained by target leakage in the feature construction. (3) The agent box
+  names \texttt{phi4-mini}, the alternate model; the default is
+  \texttt{llama3.2:1b}.}
   \label{fig:workflow}
 \end{figure}
 
@@ -174,19 +173,19 @@ $\mathrm{ILS} = 0.35\,z_{\mathrm{div}} + 0.35\,z_{\mathrm{taxa}} +
 0.30\,z_{\mathrm{MDS}}$, where $z_{\mathrm{div}}$ scales Shannon diversity,
 $z_{\mathrm{taxa}}$ the mean relative abundance of three health-associated
 taxa, and $z_{\mathrm{MDS}}$ a Mediterranean Diet Score
-proxy~\cite{trichopoulou2003}. The weights are set a priori, not fitted.
+proxy~\citep{trichopoulou2003}. The weights are set a priori, not fitted.
 
 \paragraph{Classifier and diagnostics.}
 The target is centenarian versus young. The six features are
 $\{\mathrm{ILS}, z_{\mathrm{div}}, z_{\mathrm{taxa}}, z_{\mathrm{MDS}},
 \text{Shannon}, \text{richness}\}$, the model is scikit-learn gradient
-boosting~\cite{friedman2001gbm,pedregosa2011sklearn} (100 estimators,
+boosting~\citep{friedman2001gbm,pedregosa2011sklearn} (100 estimators,
 learning rate 0.1, fixed seed), and the primary metric is out-of-fold AUC
 from stratified 5-fold CV. The diagnostics are 20 repeated stratified 5-fold
 CVs, 50 stratified 70/30 holdouts, and 100 label permutations with the full
 CV protocol rerun on each and $p=(\#\{\mathrm{AUC}_\pi\ge
-\mathrm{AUC}_{\mathrm{obs}}\}+1)/(B+1)$~\cite{ojala2010permutation}.
-Attribution uses impurity importance and TreeSHAP~\cite{lundberg2017shap}.
+\mathrm{AUC}_{\mathrm{obs}}\}+1)/(B+1)$~\citep{ojala2010permutation}.
+Attribution uses impurity importance and TreeSHAP~\citep{lundberg2017shap}.
 
 % ===========================================================================
 \section{What the Pipeline Reported}
@@ -297,7 +296,7 @@ $12\times$ for 17 named genes and $0.08\times$ for 8 others. A GSE81089
 downloader exists, but no GSE81089 file is in the repository and the
 committed normalised matrix has synthetic sample identifiers, not GSM
 accessions. Independently, GSE81089 is, to our knowledge, a lung tissue
-RNA-seq series~\cite{djureinovic2016gse81089}, not a centenarian dataset.
+RNA-seq series~\citep{djureinovic2016gse81089}, not a centenarian dataset.
 
 \paragraph{Microbiome.}
 A proxy generator seeded at 42 draws Shannon values and ten taxon abundances
@@ -367,7 +366,7 @@ three runs.}
 Permuting labels destroys the feature--label association, so the null sits at
 chance ($0.493\pm0.143$) and the observed value is extreme ($p=0.0099$, the
 minimum at $B=100$). But the permutation null is that features and labels are
-independent~\cite{ojala2010permutation}. When the features are
+independent~\citep{ojala2010permutation}. When the features are
 \emph{constructed from} the labels, that null is false by construction, and
 rejecting it says nothing about whether the signal is biological. Repeated CV
 and repeated holdout fail for the same reason: they resample rows, and leakage
@@ -385,13 +384,13 @@ Scripts and JSON outputs for all experiments are provided as supplementary
 material; every number below is read from those files.
 
 \paragraph{E0: Re-execution.}
-Re-running the pipeline's own \texttt{train\_longevity\_classifier} on the
-committed inputs under the pinned dependencies (scikit-learn 1.4.2, NumPy
+Calling the pipeline's own, unmodified \texttt{train\_longevity\_classifier} on
+the committed inputs under the pinned dependencies (scikit-learn 1.4.2, NumPy
 1.26.4) reproduces the CV, repeated-CV, and holdout AUCs, the permutation
 $p$-value, the feature importances, and the SHAP values exactly. The
 permutation null does not: it re-executes as $0.492\pm0.142$ against the
 committed $0.493\pm0.143$, with $p$ unchanged.
-% experiments/results/e1_ablation.json: replication_check
+% experiments/results/e0_reexecute.json (importances max diff 0.0, SHAP 4.4e-16)
 % rerun perm mean 0.49193, std 0.14177; committed 0.49280, 0.14294
 The committed \texttt{outputs/} directory mixes runs of two entry points, and
 we could not identify which run wrote the committed null. The difference does
@@ -441,10 +440,12 @@ can distinguish the two; the question is only which checks fire.
 Figure~\ref{fig:e2} shows the result. With no leakage the permutation test is
 never significant (0/20). At the audited strength ($\delta=2.75$, the MDS
 term's separation) it validates 20/20 replicates and the single-feature screen
-fires on 17/20. The screen's weakness is moderate leakage: across all leaked
+fires on 17/20. Across all leaked
 settings, 63 of 120 replicates pass the permutation test, and 16 of those 63
-pass with the screen silent (for example 5 of 12 at $\delta=2$, mean CV AUC
-0.77). A result that looks modest and significant is exactly the kind of leak
+pass with the screen silent. Most misses (12 of 16) fall at moderate strength,
+$\delta\le2$ (for example 5 of 12 validated replicates at $\delta=2$, mean CV
+AUC 0.77), but the screen also misses 3 of 20 at $\delta=2.75$ and 1 of 20 at
+$\delta=4$. A result that looks modest and significant is exactly the kind of leak
 a screen for near-perfect separators misses.
 % experiments/results/e2_leakage_sweep.json: summary and joint
 % perm_sig by delta: 0,1,4,6,12,20,20 (sum over delta>0 = 63)
@@ -457,8 +458,8 @@ a screen for near-perfect separators misses.
   \caption{E2: fraction of 20 replicates in which the permutation test is
   significant and in which the single-feature screen fires, with mean CV AUC,
   as leakage strength grows (synthetic, $n=23$). The vertical line marks the
-  audited leak's strength. Between $\delta=1$ and $2$ the permutation test
-  often validates a leaked model that the screen does not flag.}
+  audited leak's strength. Of the 63 leaked replicates the permutation test
+  validates, the screen leaves 16 unflagged (12 at $\delta\le2$).}
   \label{fig:e2}
 \end{figure}
 
@@ -468,11 +469,14 @@ Data-only checks cannot separate leakage from signal; code can. We wrote an
 it reads a label (a name such as \texttt{group}, or a \texttt{["group"]}
 subscript), taint propagates through assignments and loop targets, and a
 finding is any write of a tainted value into a data column or record field.
-Run on the repository's 16 Python files, it reports 13 findings
+Run on the 16 Python files of \texttt{src/} and the two entry-point scripts,
+it reports 13 findings
 (Table~\ref{tab:e3}). Both leak routes the manual audit identified are among
-them: the MDS lookup (in both functions that contain it) and the generator's
-label-conditioned taxon draws. So is a third label-conditioned write the audit
-had not listed, the generator's Shannon draw, which is not a classifier input.
+them, as the two findings that reach the classifier: the MDS lookup in the ILS
+(line 107) and the generator's label-conditioned taxon draws (line 110). Two
+further label-conditioned writes do not reach the classifier: a second copy of
+the MDS lookup feeding a diet--taxon correlation analysis, and the generator's
+Shannon draw.
 The other nine are a label encoded
 into sample identifiers and eight writes into summary tables, which a human
 dismisses in minutes. The check runs in seconds; the manual audit that found
@@ -486,7 +490,8 @@ the same routes required re-deriving every reported number by hand.
 \toprule
 \textbf{Finding class} & \textbf{Locations (file:line)} & \textbf{Count} \\
 \midrule
-Label $\rightarrow$ data column (true leak) & \texttt{microbiome\_analysis.py}:76, 107;\newline \texttt{download\_datasets.py}:106, 110 & 4 \\
+Leak into a classifier input & \texttt{microbiome\_analysis.py}:107;\newline \texttt{download\_datasets.py}:110 & 2 \\
+Other label-conditioned data write & \texttt{microbiome\_analysis.py}:76;\newline \texttt{download\_datasets.py}:106 & 2 \\
 Label in sample identifier & \texttt{download\_datasets.py}:103 & 1 \\
 Summary statistic (benign) & \texttt{microbiome\_analysis.py}:19;\newline \texttt{ml\_classifier.py}:105--118 & 8 \\
 \bottomrule
@@ -559,12 +564,12 @@ points' outputs.
 % ===========================================================================
 
 A classifier with a cross-validated AUC of 1.000, confirmed by repeated CV,
-repeated holdout, and a significant permutation test, passed peer review ---
-and the AUC was entirely target leakage. Removing the obvious leak left a
+repeated holdout, and a significant permutation test, was accepted in an
+earlier abstract --- and the AUC was entirely target leakage. Removing the obvious leak left a
 second one with the same AUC; in simulation the permutation test validates
 leaked models across a wide range of strengths, and a single-feature screen
 misses the moderate ones. A short static check on the code found every leak
-route. As agents take over more of the analyse-validate-report loop, the
+route the manual audit had found. As agents take over more of the analyse-validate-report loop, the
 checks they run on themselves define what counts as a finding. Resampling
 diagnostics ask whether performance could arise by chance; the verification
 step must also ask where the features came from.
@@ -573,7 +578,7 @@ step must also ask where the features came from.
 No human participants or human-derived data were used; every dataset was
 generated by seeded code. The system prompt forbids personal medical advice,
 but this is an unverified prompt-level mitigation, and CLA must not inform any
-health decision. This paper corrects a previously peer-reviewed claim.
+health decision. This paper corrects a claim made in the earlier accepted abstract.
 
 \paragraph{Code and data availability.}
 The pipeline, generators, and every artifact file behind a reported number
@@ -622,12 +627,12 @@ Paths are relative to the repository root.
 
 \paragraph{Experiment settings.}
 E0 and E1 use the repository's pinned versions (Python 3.11, NumPy 1.26.4,
-pandas 2.2.2, scikit-learn 1.4.2, statsmodels 0.14.2) and replicate
-\texttt{train\_longevity\_classifier} exactly: gradient boosting with 100
+pandas 2.2.2, scikit-learn 1.4.2, statsmodels 0.14.2, shap 0.45.1). E0 calls
+\texttt{train\_longevity\_classifier} unmodified; E1 re-implements its protocol: gradient boosting with 100
 estimators, learning rate 0.1, seed 42; stratified 5-fold CV (seed 42);
 20 repeated CVs (seeds 100--119); 50 stratified 70/30 holdouts (seed 2026);
 100 permutations (NumPy generator seed 123). E2 uses the same model and CV
-(scikit-learn 1.9.1), 20 replicates per $\delta$ with per-replicate seeds,
+(Python 3.12, NumPy 2.5.3, scikit-learn 1.9.1), 20 replicates per $\delta$ with per-replicate seeds,
 100 permutations each, significance at $p\le0.05$, and a screen threshold of
 single-feature AUC $\ge0.95$ (orientation-free). E3 scans \texttt{src/} and
 the two entry-point scripts.

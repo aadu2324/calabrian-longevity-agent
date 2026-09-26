@@ -5,7 +5,7 @@ seeds, CV, repeated CV, holdout and permutation settings) without writing to
 outputs/. The 'full' subset must reproduce outputs/results/robustness_summary.json
 before any other subset is trusted.
 
-Run from calabrian-longevity-agent/:  python ../paper/agenticls/experiments/e1_ablation.py
+Run from the pipeline repository root:  python ../paper/agenticls/experiments/e1_ablation.py
 """
 import json
 import sys

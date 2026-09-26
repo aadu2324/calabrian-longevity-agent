@@ -1,0 +1,96 @@
+{
+  "robustness_summary": {
+    "n_samples": {
+      "rerun": 23,
+      "committed": 23,
+      "match": true
+    },
+    "n_features": {
+      "rerun": 6,
+      "committed": 6,
+      "match": true
+    },
+    "cv_auc": {
+      "rerun": 1.0,
+      "committed": 1.0,
+      "match": true
+    },
+    "repeated_cv_auc_mean": {
+      "rerun": 1.0,
+      "committed": 1.0,
+      "match": true
+    },
+    "repeated_cv_auc_std": {
+      "rerun": 0.0,
+      "committed": 0.0,
+      "match": true
+    },
+    "repeated_cv_auc_min": {
+      "rerun": 1.0,
+      "committed": 1.0,
+      "match": true
+    },
+    "repeated_cv_auc_max": {
+      "rerun": 1.0,
+      "committed": 1.0,
+      "match": true
+    },
+    "holdout_auc_mean": {
+      "rerun": 1.0,
+      "committed": 1.0,
+      "match": true
+    },
+    "holdout_auc_std": {
+      "rerun": 0.0,
+      "committed": 0.0,
+      "match": true
+    },
+    "holdout_auc_min": {
+      "rerun": 1.0,
+      "committed": 1.0,
+      "match": true
+    },
+    "holdout_auc_max": {
+      "rerun": 1.0,
+      "committed": 1.0,
+      "match": true
+    },
+    "perm_auc_mean": {
+      "rerun": 0.49193181818181814,
+      "committed": 0.49280303030303024,
+      "match": false
+    },
+    "perm_auc_std": {
+      "rerun": 0.14176590183371277,
+      "committed": 0.14294164285179461,
+      "match": false
+    },
+    "perm_p_value": {
+      "rerun": 0.009900990099009901,
+      "committed": 0.009900990099009901,
+      "match": true
+    }
+  },
+  "files": {
+    "repeated_cv_auc": {
+      "match": true,
+      "max_abs_diff": 0.0
+    },
+    "holdout_auc": {
+      "match": true,
+      "max_abs_diff": 0.0
+    },
+    "permutation_auc": {
+      "match": false,
+      "max_abs_diff": 0.05303030303030298
+    },
+    "feature_importances": {
+      "match": true,
+      "max_abs_diff": 0.0
+    },
+    "shap_values": {
+      "match": true,
+      "max_abs_diff": 4.440892098500626e-16
+    }
+  }
+}

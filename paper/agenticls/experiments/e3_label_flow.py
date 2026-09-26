@@ -7,7 +7,7 @@ and for-loop targets. A finding is a write of a tainted value into a data column
 or record field (df["x"] = ..., row["x"] = ..., {"x": ...}) whose key is not
 itself a label column. Findings are printed for manual classification.
 
-Run from calabrian-longevity-agent/:  python ../paper/agenticls/experiments/e3_label_flow.py
+Run from the pipeline repository root:  python ../paper/agenticls/experiments/e3_label_flow.py
 """
 import ast
 import json
