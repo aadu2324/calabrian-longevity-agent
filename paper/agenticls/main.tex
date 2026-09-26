@@ -1,0 +1,653 @@
+% ===========================================================================
+% AgenticLS @ NeurIPS 2026 (Track II: evaluation / reliability) -- anonymized.
+% Condensed from ../main.tex (the arXiv preprint). Build: tectonic main.tex
+%
+% PROVENANCE RULE: every numeric value carries a trailing LaTeX comment naming
+% the file it was read from, relative to calabrian-longevity-agent/. All values
+% were re-read from those files on 2026-09-24 before this version was written.
+% ANONYMITY RULE: no author names, affiliations, venue of the prior version,
+% or funding appear anywhere in this source, including comments.
+% ===========================================================================
+
+\documentclass{article}
+\usepackage[dblblindworkshop]{neurips_2026}
+\workshoptitle{Agentic AI for Biological Discovery}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts,amsmath}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage[shortlabels]{enumitem}
+\setlist{topsep=2pt,itemsep=1pt,parsep=0pt}
+
+\graphicspath{{figures/}}
+
+% Empty PDF metadata: nothing identifying in the document information dict.
+\hypersetup{
+  pdftitle={A Permutation-Validated AUC of 1.000 Was Target Leakage: Auditing the Checks a Discovery Pipeline Runs on Itself},
+  pdfauthor={},
+  pdfsubject={},
+  pdfkeywords={},
+  pdfcreator={},
+  pdfproducer={},
+  hidelinks
+}
+
+\title{A Permutation-Validated AUC of 1.000 Was Target Leakage:\\
+Auditing the Checks a Discovery Pipeline Runs on Itself}
+
+\author{Anonymous Author(s)}
+
+\begin{document}
+% The style's anonymous mode hard-codes the main-conference notice; name the workshop.
+\makeatletter
+\renewcommand{\@noticestring}{Submitted to the NeurIPS 2026 Workshop on Agentic AI
+for Biological Discovery (AgenticLS). Do not distribute.}
+\makeatother
+\maketitle
+
+\begin{abstract}
+Agentic discovery pipelines increasingly validate their own results, and the
+checks they reach for are resampling diagnostics. We report a case where those
+diagnostics certified a result that was entirely an artifact, and we test what
+would have caught it. The Calabrian Longevity Agent (CLA) is a fully local
+pipeline coupling multi-omics feature fusion and a gradient-boosting classifier
+with a retrieval-augmented, on-device language model. \textbf{All data in this
+paper are synthetic}: every number was computed on cohorts produced by seeded
+generators, not on human data. On a 23-sample task the classifier reached a
+cross-validated AUC of 1.000, confirmed by 20 repeated CVs, 50 repeated
+holdouts, and a permutation test ($p=0.0099$) --- and that AUC was entirely
+target leakage: two features are functions of the group label plus noise and
+each alone separates the classes perfectly. An earlier version with this
+result intact passed peer review. We then (i) re-execute the pipeline, which
+reproduces every reported classifier value except the permutation null;
+(ii) show that removing the obvious leak is not enough (a second route through
+the data generator keeps the AUC at 1.000, and only the unleaked features fall
+to chance, $0.47$); (iii) sweep leakage strength in a matched simulation,
+where the permutation test validates 63 of 120 leaked replicates and a
+single-feature screen misses 16 of those 63; and (iv) run an 85-line static
+label-flow check that flags every leak route the manual audit found. For
+agentic pipelines, the verification step must inspect how features were built,
+not only resample them.
+\end{abstract}
+
+% ===========================================================================
+\section{Introduction}
+% ===========================================================================
+
+LLM-based agents now plan analyses, call tools, write and execute code, and
+report findings across the life sciences~\cite{gao2024agents,boiko2023coscientist,bran2024chemcrow,roohani2024biodiscoveryagent,lu2024aiscientist}.
+As more of the loop is automated, the \emph{verification} step becomes
+load-bearing: whatever checks the pipeline runs on its own outputs decide what
+is reported upward. For a supervised model on a small cohort, the checks an
+analyst --- human or agent --- reaches for first are cross-validation,
+repeated holdout, and a label-permutation test~\cite{ojala2010permutation}.
+
+This paper is a worked example of those checks failing silently. CLA is an
+offline pipeline that takes an expression matrix and a taxon abundance table
+through differential expression, diversity analysis, a fixed-weight fused
+score, and a gradient-boosting classifier with three robustness diagnostics,
+and exposes the results through a retrieval-augmented, on-device language model.
+An earlier two-page version was accepted as a peer-reviewed poster abstract
+(venue withheld for review) but was never presented or published. It reported a classifier AUC of 1.000,
+flagged the value as suspicious, and supported it with all three diagnostics,
+every one of which passed. Re-deriving each reported number from the
+repository's artifact files showed that this AUC is target leakage, that the
+cohorts were synthetic, and that the abstract's data-source attributions did
+not describe the runs that produced its numbers.
+
+\paragraph{Contributions.}
+(i) A provenance audit mapping every reported statistic to its artifact file
+and code path, plus a re-execution of the classifier stage under pinned
+dependencies (Sections~\ref{sec:provenance} and~\ref{sec:experiments}).
+(ii) A characterisation of the leakage: three features each reach
+single-feature AUC 1.000 with no classifier, and resampling diagnostics are
+structurally unable to detect this (Section~\ref{sec:leakage}).
+(iii) Three experiments that test candidate checks: a feature ablation on the
+real artifacts, a controlled leakage-strength sweep, and a static label-flow
+check run on the repository (Section~\ref{sec:experiments}).
+(iv) Concrete verification steps for agentic pipelines, each tied to what the
+experiments show it does and does not catch (Section~\ref{sec:lessons}).
+
+We make \emph{no} biological claim. The system is described only as far as
+needed to locate the failure.
+
+% ===========================================================================
+\section{Related Work}
+% ===========================================================================
+
+\paragraph{Agents for scientific discovery.}
+Tool-using LLM agents have been applied to chemical synthesis
+planning and execution~\cite{boiko2023coscientist,bran2024chemcrow}, genetic
+perturbation design~\cite{roohani2024biodiscoveryagent}, and end-to-end
+automated research~\cite{lu2024aiscientist}; Gao et al.~\cite{gao2024agents}
+survey the biomedical setting. Our case concerns that verification
+layer, not agent capability.
+
+\paragraph{Leakage and validation.}
+Kaufman et al.~\cite{kaufman2012leakage} formalised leakage as target
+information entering the training representation; Kapoor and
+Narayanan~\cite{kapoor2023leakage} documented its prevalence across ML-based
+science, including features derived from label-related quantities.
+Varoquaux~\cite{varoquaux2018smallsample} showed that cross-validated
+estimates on small samples have wide error bars. Ojala and
+Garriga~\cite{ojala2010permutation} define the permutation test we used; its
+null is independence of features and labels, which is exactly what a
+label-conditioned generator violates. Chen et al.~\cite{chen2021synthetic}
+discuss the limits of synthetic data for validating health ML models.
+
+% ===========================================================================
+\section{System Under Audit}
+\label{sec:methods}
+% ===========================================================================
+
+CLA is a single Python repository organised into data, analysis, retrieval,
+agent, and visualisation packages (Figure~\ref{fig:workflow}). After a
+one-time setup, no component makes an outbound network call: retrieval reads a
+local ChromaDB store of \texttt{all-MiniLM-L6-v2}
+embeddings~\cite{reimers2019sbert,wang2020minilm}, and generation posts to a
+loopback Ollama server running a small instruction-tuned model
+(\texttt{llama3.2:1b} by default, \texttt{phi4-mini} as the
+alternate)~\cite{lewis2020rag,dubey2024llama3,abdin2024phi4}.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.78\linewidth]{workflow.pdf}
+  \caption{CLA workflow, reproduced unmodified from the earlier version.
+  \textbf{Two corrections.} (1) The data boxes name GSE81089 and Rampelli et
+  al.; the runs behind every number here used the repository's synthetic
+  generators instead (Section~\ref{sec:provenance}). (2) The ``AUC 1.000''
+  box is the leaked result; Section~\ref{sec:leakage} shows it is fully
+  explained by target leakage in the feature construction.}
+  \label{fig:workflow}
+\end{figure}
+
+\paragraph{Integrated Longevity Score (ILS).}
+A fixed-weight fusion of three min--max-scaled terms,
+$\mathrm{ILS} = 0.35\,z_{\mathrm{div}} + 0.35\,z_{\mathrm{taxa}} +
+0.30\,z_{\mathrm{MDS}}$, where $z_{\mathrm{div}}$ scales Shannon diversity,
+$z_{\mathrm{taxa}}$ the mean relative abundance of three health-associated
+taxa, and $z_{\mathrm{MDS}}$ a Mediterranean Diet Score
+proxy~\cite{trichopoulou2003}. The weights are set a priori, not fitted.
+
+\paragraph{Classifier and diagnostics.}
+The target is centenarian versus young. The six features are
+$\{\mathrm{ILS}, z_{\mathrm{div}}, z_{\mathrm{taxa}}, z_{\mathrm{MDS}},
+\text{Shannon}, \text{richness}\}$, the model is scikit-learn gradient
+boosting~\cite{friedman2001gbm,pedregosa2011sklearn} (100 estimators,
+learning rate 0.1, fixed seed), and the primary metric is out-of-fold AUC
+from stratified 5-fold CV. The diagnostics are 20 repeated stratified 5-fold
+CVs, 50 stratified 70/30 holdouts, and 100 label permutations with the full
+CV protocol rerun on each and $p=(\#\{\mathrm{AUC}_\pi\ge
+\mathrm{AUC}_{\mathrm{obs}}\}+1)/(B+1)$~\cite{ojala2010permutation}.
+Attribution uses impurity importance and TreeSHAP~\cite{lundberg2017shap}.
+
+% ===========================================================================
+\section{What the Pipeline Reported}
+\label{sec:results}
+% ===========================================================================
+
+Every value below is a readout of an artifact file (named in the source and
+in Appendix~\ref{app:artifacts}), and every one was computed on synthetic
+data.
+
+The classification set has 23 samples (11 centenarian, 12 young) and 6
+features.
+% outputs/results/robustness_summary.json: n_samples=23, n_features=6
+% data/processed/microbiome/microbiome_processed.csv: centenarian 11, young 12
+Table~\ref{tab:robustness} shows the classifier and its diagnostics exactly as
+the pipeline reported them. Taken at face value, it is a textbook-validated
+result: perfect separation, stable across 70 resampled evaluations, and an
+observed AUC at the minimum attainable permutation $p$-value for $B=100$.
+Impurity importances are $z_{\mathrm{MDS}}=0.509$, $\mathrm{ILS}=0.409$,
+$z_{\mathrm{taxa}}=0.082$, and zero for the other three features;
+% outputs/results/feature_importances.csv
+mean $|$SHAP$|$ ranks the same three ($z_{\mathrm{taxa}}=4.021$,
+$z_{\mathrm{MDS}}=3.814$, $\mathrm{ILS}=2.875$, others zero;
+Figure~\ref{fig:shap}).
+% outputs/results/shap_values.csv, column-wise mean of |value| over 23 rows
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}lcl@{}}
+\toprule
+\textbf{Diagnostic} & \textbf{Value} & \textbf{Artifact file (\texttt{outputs/results/})} \\
+\midrule
+Stratified 5-fold CV AUC        & 1.000             & \texttt{robustness\_summary.json} \\
+% cv_auc = 1.0
+Repeated CV AUC (20 seeds)      & $1.000 \pm 0.000$ & \texttt{repeated\_cv\_auc.csv} \\
+% 20 rows, all 1.0
+Repeated holdout AUC (50 splits)& $1.000 \pm 0.000$ & \texttt{holdout\_auc.csv} \\
+% 50 rows, all 1.0
+Permutation AUC (100 perms)     & $0.493 \pm 0.143$ & \texttt{permutation\_auc.csv} \\
+% mean 0.49280, std 0.14294
+Permutation range               & $[0.167, 0.799]$  & \texttt{permutation\_auc.csv} \\
+% min 0.1667, max 0.7992
+Empirical one-sided $p$         & 0.0099            & \texttt{robustness\_summary.json} \\
+% perm_p_value = 0.009900990099009901 = 1/101
+\bottomrule
+\end{tabular}
+\caption{Classifier diagnostics as reported by the pipeline (23 samples,
+6 features, synthetic data). Every diagnostic passes, yet the AUC of 1.000 is
+entirely target leakage (Section~\ref{sec:leakage}): the diagnostics were
+implemented correctly and could not have detected it.}
+\label{tab:robustness}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{shap_mean_abs.pdf}
+  \end{minipage}\hfill
+  \begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{permutation_null.pdf}
+  \end{minipage}
+  \caption{\textbf{Left:} mean $|$SHAP$|$ per feature
+  (\texttt{outputs/results/shap\_values.csv}); attribution concentrates on the
+  label-derived features. \textbf{Right:} the 100-permutation null
+  (\texttt{outputs/results/permutation\_auc.csv}) with the observed CV AUC of
+  1.000 marked. The permutation test passes, but the observed AUC is target
+  leakage (Section~\ref{sec:leakage}), which this test cannot detect.}
+  \label{fig:shap}
+\end{figure}
+
+\paragraph{Other stages.}
+On the $120\times45$ simulated expression matrix, the centenarian-versus-young
+contrast yields 55 genes at $\mathrm{FDR}<0.05$ and $|\log_2\mathrm{FC}|>1$
+(27 up, 28 down), of which 25 are the named genes the generator seeds with
+hard-coded fold changes.
+% data/raw/transcriptomics/synthetic_expression_matrix.csv (120 x 45)
+% data/processed/transcriptomics/DE_centenarian_vs_young.csv: 55 sig, 27/28,
+% 25 names not matching GENE_nnnn
+This is a software positive control, not a finding. On the 36-sample proxy
+microbiome table (11/13/12 centenarian/elderly/young), a Kruskal--Wallis test
+on computed Shannon diversity gives $H=18.895$, $p=7.89\times10^{-5}$, with a
+non-monotonic ordering (group means 2.868, 3.044, 2.883) that does not match
+the generator's intended decline.
+% data/processed/microbiome/microbiome_processed.csv: counts 11/13/12,
+% Kruskal H = 18.8953, p = 7.887e-05; means 2.868/3.044/2.883
+The retrieval layer has 10 hand-written fact cards and no persisted index in
+the repository, and no generated answer was preserved, so we report no
+retrieval or generation result of any kind.
+% src/rag/build_knowledge_base.py: FACT_CARDS, len = 10
+
+% ===========================================================================
+\section{Provenance Audit}
+\label{sec:provenance}
+% ===========================================================================
+
+The earlier abstract attributed its transcriptomics to GEO GSE81089 ($n=27$)
+and its microbiome data to Rampelli et al.\ ($n=36$). Neither holds for the
+reported runs.
+
+\paragraph{Transcriptomics.}
+The script that produced the abstract's numbers is documented as running
+offline on proxy/synthetic data. It seeds NumPy at 42, draws a $120\times45$
+lognormal baseline, and multiplies centenarian columns by a hard-coded
+$12\times$ for 17 named genes and $0.08\times$ for 8 others. A GSE81089
+downloader exists, but no GSE81089 file is in the repository and the
+committed normalised matrix has synthetic sample identifiers, not GSM
+accessions. Independently, GSE81089 is, to our knowledge, a lung tissue
+RNA-seq series~\cite{djureinovic2016gse81089}, not a centenarian dataset.
+
+\paragraph{Microbiome.}
+A proxy generator seeded at 42 draws Shannon values and ten taxon abundances
+from group-conditioned distributions with hard-coded means; its group sizes
+(12/13/11) sum to the reported $n=36$. The network fetcher it falls back from
+targets sample \emph{metadata}, so it could not have supplied abundances.
+
+\paragraph{Incomparable contrasts.}
+The abstract reported zero significant genes for the two adjacent age
+contrasts and read this as signal concentrated at the extremes. Both counts
+are zero in the artifacts, but those two tables were computed on a different,
+earlier simulation (320 genes, 27 samples) from the one behind the 55 genes
+(120 genes, 45 samples). We withdraw that inference.
+% data/processed/transcriptomics/DE_centenarian_vs_septua.csv (320 rows, 0 sig)
+% data/processed/transcriptomics/DE_septuagenarian_vs_young.csv (320 rows, 0 sig)
+% data/processed/transcriptomics/expression_normalized.csv (320 x 27)
+
+% ===========================================================================
+\section{Why the Classifier Reports AUC = 1.000}
+\label{sec:leakage}
+% ===========================================================================
+
+\paragraph{Mechanism.}
+The ILS diet term is built in the analysis code by mapping the group label to
+a constant and adding noise:
+\begin{quote}\small\ttfamily
+group\_mds = \{"young": 5.2, "elderly": 4.8, "centenarian": 4.1\}\\
+df["mds\_proxy"] = df["group"].map(group\_mds) + np.random.normal(0, 0.4, len(df))
+\end{quote}
+% src/analysis/microbiome_analysis.py, integrated_longevity_score(), seed 42
+The centenarian and young means differ by 1.1 with standard deviation 0.4, a
+$2.75\sigma$ separation per sample, so at $n=11$ and $n=12$ complete separation
+is the expected outcome. The taxon term leaks by a different route: the proxy
+generator draws each taxon abundance from a group-specific mean, so
+$z_{\mathrm{taxa}}$ is also a function of the label plus noise. The ILS
+averages both.
+
+\paragraph{Confirmation without a classifier.}
+Table~\ref{tab:singlefeature} gives the AUC of each ILS component used alone
+as a score on the 23 classification samples. Three features separate the
+classes perfectly with no model at all; only $z_{\mathrm{div}}$ is near chance.
+The gradient-boosting model and all three diagnostics are correctly
+implemented; they correctly report perfect separation of a dataset that is
+perfectly separable by construction.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Feature used alone} & $z_{\mathrm{MDS}}$ & $z_{\mathrm{taxa}}$ & ILS & $z_{\mathrm{div}}$ \\
+\midrule
+Single-feature AUC & 1.000 & 1.000 & 1.000 & 0.561 \\
+\bottomrule
+\end{tabular}
+\caption{Raw-score AUCs (no classifier), recomputed from
+\texttt{data/processed/microbiome/microbiome\_processed.csv} through the
+repository's \texttt{integrated\_longevity\_score()}. The three values of 1.000
+are the leakage itself: each of these features is a function of the label.
+The computation is deterministic (seed 42) and reproduced identically on
+three runs.}
+\label{tab:singlefeature}
+\end{table}
+% Recomputed 2026-09-24: ILS 1.0, ils_mds 1.0, ils_taxa 1.0, ils_diversity 0.5606
+
+\paragraph{Why the diagnostics could not catch it.}
+Permuting labels destroys the feature--label association, so the null sits at
+chance ($0.493\pm0.143$) and the observed value is extreme ($p=0.0099$, the
+minimum at $B=100$). But the permutation null is that features and labels are
+independent~\cite{ojala2010permutation}. When the features are
+\emph{constructed from} the labels, that null is false by construction, and
+rejecting it says nothing about whether the signal is biological. Repeated CV
+and repeated holdout fail for the same reason: they resample rows, and leakage
+built into every row survives every resample. The diagnostics answer ``could
+this performance arise by chance?''; the question that mattered was ``where
+did the features come from?'', and only reading the feature-construction code
+answered it.
+
+% ===========================================================================
+\section{Testing the Checks}
+\label{sec:experiments}
+% ===========================================================================
+
+Scripts and JSON outputs for all experiments are provided as supplementary
+material; every number below is read from those files.
+
+\paragraph{E0: Re-execution.}
+Re-running the pipeline's own \texttt{train\_longevity\_classifier} on the
+committed inputs under the pinned dependencies (scikit-learn 1.4.2, NumPy
+1.26.4) reproduces the CV, repeated-CV, and holdout AUCs, the permutation
+$p$-value, the feature importances, and the SHAP values exactly. The
+permutation null does not: it re-executes as $0.492\pm0.142$ against the
+committed $0.493\pm0.143$, with $p$ unchanged.
+% experiments/results/e1_ablation.json: replication_check
+% rerun perm mean 0.49193, std 0.14177; committed 0.49280, 0.14294
+The committed \texttt{outputs/} directory mixes runs of two entry points, and
+we could not identify which run wrote the committed null. The difference does
+not change any conclusion, but it is the kind of discrepancy that provenance
+binding, not re-reading a results table, surfaces.
+
+\paragraph{E1: Fixing the obvious leak is not enough.}
+Table~\ref{tab:ablation} re-runs the full protocol on feature subsets.
+Dropping the label lookup (the MDS term and the ILS that contains it) leaves
+the CV AUC at 1.000 --- still leakage, now through the second route: the proxy
+generator draws each taxon from a group-specific mean, so $z_{\mathrm{taxa}}$
+remains a function of the label. Only the diversity features fall to chance (CV AUC 0.47, permutation
+$p=0.60$). The generator's own Shannon column is label-conditioned too (E3),
+but the classifier uses Shannon recomputed from the closed taxon profile, whose
+centenarian and young means nearly coincide (2.868 vs.\ 2.883).
+A remediation that removed only the leak found first would have kept the
+leaked result, with every diagnostic still passing.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Features} & \textbf{CV AUC} & \textbf{Rep.\ CV} & \textbf{Holdout} & \textbf{Perm.\ null} & \textbf{$p$} \\
+\midrule
+All six (as published)          & 1.000 & $1.000\pm0.000$ & $1.000\pm0.000$ & $0.492\pm0.142$ & 0.010 \\
+Drop MDS lookup and ILS         & 1.000 & $0.993\pm0.021$ & $0.998\pm0.018$ & $0.499\pm0.145$ & 0.010 \\
+Diversity only                  & 0.470 & $0.400\pm0.086$ & $0.419\pm0.192$ & $0.484\pm0.146$ & 0.604 \\
+\bottomrule
+\end{tabular}
+% experiments/results/e1_ablation.json (pinned deps; full row = re-execution)
+\caption{E1: the pipeline's exact protocol on feature subsets (synthetic
+data). Both AUCs of 1.000 are target leakage: the first through the label
+lookup, the second through the generator's group-conditioned taxa. Once no
+label-derived feature remains, performance is at chance. ``Diversity only'' is
+$\{z_{\mathrm{div}}, \text{Shannon}, \text{richness}\}$.}
+\label{tab:ablation}
+\end{table}
+
+\paragraph{E2: How strong must leakage be before a check notices?}
+We match the audited task ($n=23$, 11 vs.\ 12, same model and CV) with five
+noise features and one feature $\delta y+\mathcal{N}(0,1)$, sweeping
+$\delta\in\{0,0.5,1,1.5,2,2.75,4\}$ with 20 replicates each and a
+100-permutation test per replicate. Because the leaked feature is
+statistically identical to a real effect of size $\delta$, no data-only check
+can distinguish the two; the question is only which checks fire.
+Figure~\ref{fig:e2} shows the result. With no leakage the permutation test is
+never significant (0/20). At the audited strength ($\delta=2.75$, the MDS
+term's separation) it validates 20/20 replicates and the single-feature screen
+fires on 17/20. The screen's weakness is moderate leakage: across all leaked
+settings, 63 of 120 replicates pass the permutation test, and 16 of those 63
+pass with the screen silent (for example 5 of 12 at $\delta=2$, mean CV AUC
+0.77). A result that looks modest and significant is exactly the kind of leak
+a screen for near-perfect separators misses.
+% experiments/results/e2_leakage_sweep.json: summary and joint
+% perm_sig by delta: 0,1,4,6,12,20,20 (sum over delta>0 = 63)
+% perm_sig_screen_silent: 0,1,4,2,5,3,1 (sum = 16)
+% screen fires at 2.75: 0.85 (17/20); mean CV AUC at 2.0: 0.770
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.62\linewidth]{e2_sweep.pdf}
+  \caption{E2: fraction of 20 replicates in which the permutation test is
+  significant and in which the single-feature screen fires, with mean CV AUC,
+  as leakage strength grows (synthetic, $n=23$). The vertical line marks the
+  audited leak's strength. Between $\delta=1$ and $2$ the permutation test
+  often validates a leaked model that the screen does not flag.}
+  \label{fig:e2}
+\end{figure}
+
+\paragraph{E3: A static label-flow check.}
+Data-only checks cannot separate leakage from signal; code can. We wrote an
+85-line intraprocedural taint check over the Python AST: a value is tainted if
+it reads a label (a name such as \texttt{group}, or a \texttt{["group"]}
+subscript), taint propagates through assignments and loop targets, and a
+finding is any write of a tainted value into a data column or record field.
+Run on the repository's 16 Python files, it reports 13 findings
+(Table~\ref{tab:e3}). Both leak routes the manual audit identified are among
+them: the MDS lookup (in both functions that contain it) and the generator's
+label-conditioned taxon draws. So is a third label-conditioned write the audit
+had not listed, the generator's Shannon draw, which is not a classifier input.
+The other nine are a label encoded
+into sample identifiers and eight writes into summary tables, which a human
+dismisses in minutes. The check runs in seconds; the manual audit that found
+the same routes required re-deriving every reported number by hand.
+% experiments/results/e3_label_flow.json: files_scanned 16, 13 findings
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}p{4.3cm}p{6.6cm}c@{}}
+\toprule
+\textbf{Finding class} & \textbf{Locations (file:line)} & \textbf{Count} \\
+\midrule
+Label $\rightarrow$ data column (true leak) & \texttt{microbiome\_analysis.py}:76, 107;\newline \texttt{download\_datasets.py}:106, 110 & 4 \\
+Label in sample identifier & \texttt{download\_datasets.py}:103 & 1 \\
+Summary statistic (benign) & \texttt{microbiome\_analysis.py}:19;\newline \texttt{ml\_classifier.py}:105--118 & 8 \\
+\bottomrule
+\end{tabular}
+% experiments/results/e3_label_flow.json, classified by hand
+\caption{E3: findings of the static label-flow check on the audited
+repository, classified by hand. Both leak routes found by the manual audit
+are flagged.}
+\label{tab:e3}
+\end{table}
+
+% ===========================================================================
+\section{Lessons for Agentic Discovery Pipelines}
+\label{sec:lessons}
+% ===========================================================================
+
+In CLA the model and diagnostics are scripted stages, but they are exactly the
+tool calls an analysis agent would make to validate a classifier, and their
+outputs are what it would summarise upward. An agent that treats ``all
+robustness checks passed'' as sufficient would report this result as
+validated; the earlier version flagged the value as suspicious, ran all three
+checks, and still reported it. The experiments suggest a layered verification
+step:
+
+\begin{enumerate}[(1)]
+  \item \textbf{Trace label flow in code (E3).} The only check here that
+        separates leakage from signal, because it looks at how features were
+        built rather than at their values. Cheap enough to run on every
+        pipeline an agent writes or executes, with findings triaged by a
+        human or a second agent.
+  \item \textbf{Screen single features, but do not trust silence (E2).} A
+        near-perfect single-feature separator should halt reporting; the
+        absence of one does not clear the model, since moderate leakage
+        passes the permutation test without tripping the screen.
+  \item \textbf{Re-audit after every fix (E1).} Leaks come in families.
+        After removing one, re-run the flow check and the ablation rather
+        than accepting the next passing diagnostic.
+  \item \textbf{Bind every reported number to a re-executable run (E0).}
+        Record the artifact and code for each value and re-execute before
+        reporting; this exposed the synthetic cohorts, the mismatched
+        accession, and the non-reproducing permutation null.
+  \item \textbf{Label synthetic results as positive controls} in every
+        summary the pipeline emits.
+\end{enumerate}
+
+\noindent Interpretability helped: because the ILS is a fixed linear
+combination, each term could be traced to its generating code. A learned
+fusion would have made the leakage harder to localise.
+
+% ===========================================================================
+\section{Limitations}
+% ===========================================================================
+
+All data are synthetic or proxy; nothing here is evidence about centenarian
+biology, the gut microbiome, or diet. The case study is a single pipeline, and
+its classifier stage is scripted rather than chosen by an LLM agent; we argue
+by analogy that an agent running the same checks would report the same result,
+but we did not run an agent. The retrieval and generation layers are
+unevaluated (10 fact cards, no persisted index, no preserved answers). E2 uses
+one leakage model (an additive shift on one feature) and 20 replicates per
+setting, so its fractions are coarse. The E3 check is intraprocedural and
+name-based: it would miss leakage that crosses function boundaries without a
+label-named variable, or that enters upstream in data collection, and its
+precision was measured on this one repository. The three DE contrasts come from
+differently sized simulations, and the committed artifacts mix two entry
+points' outputs.
+
+% ===========================================================================
+\section{Conclusion}
+% ===========================================================================
+
+A classifier with a cross-validated AUC of 1.000, confirmed by repeated CV,
+repeated holdout, and a significant permutation test, passed peer review ---
+and the AUC was entirely target leakage. Removing the obvious leak left a
+second one with the same AUC; in simulation the permutation test validates
+leaked models across a wide range of strengths, and a single-feature screen
+misses the moderate ones. A short static check on the code found every leak
+route. As agents take over more of the analyse-validate-report loop, the
+checks they run on themselves define what counts as a finding. Resampling
+diagnostics ask whether performance could arise by chance; the verification
+step must also ask where the features came from.
+
+\paragraph{Ethics.}
+No human participants or human-derived data were used; every dataset was
+generated by seeded code. The system prompt forbids personal medical advice,
+but this is an unverified prompt-level mitigation, and CLA must not inform any
+health decision. This paper corrects a previously peer-reviewed claim.
+
+\paragraph{Code and data availability.}
+The pipeline, generators, and every artifact file behind a reported number
+are held in one repository, available on request (withheld here for
+anonymity). Appendix~\ref{app:artifacts} indexes the files and gives the
+leakage check.
+
+{\small
+\bibliographystyle{plainnat}
+\bibliography{references}
+}
+
+\appendix
+
+% ===========================================================================
+\section{Artifact Index and Leakage Check}
+\label{app:artifacts}
+% ===========================================================================
+
+Paths are relative to the repository root.
+
+\begin{center}
+\scriptsize
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{File} & \textbf{Supplies} \\
+\midrule
+\texttt{data/raw/transcriptomics/synthetic\_expression\_matrix.csv} & Simulated expression, $120\times45$ \\
+\texttt{data/processed/transcriptomics/DE\_centenarian\_vs\_young.csv} & 55 DEGs (27 up, 28 down) \\
+\texttt{data/processed/transcriptomics/DE\_centenarian\_vs\_septua.csv} & 0 DEGs; 320 genes tested \\
+\texttt{data/processed/transcriptomics/DE\_septuagenarian\_vs\_young.csv} & 0 DEGs; 320 genes tested \\
+\texttt{data/processed/transcriptomics/expression\_normalized.csv} & $320\times27$ matrix (earlier run) \\
+\texttt{data/raw/microbiome/Rampelli2015\_proxy.csv} & Proxy microbiome, 36 samples, 10 taxa \\
+\texttt{data/processed/microbiome/microbiome\_processed.csv} & Shannon, richness, groups 11/13/12 \\
+\texttt{outputs/results/robustness\_summary.json} & $n=23$, 6 features, AUC summaries \\
+\texttt{outputs/results/repeated\_cv\_auc.csv} & 20 repeated-CV AUCs \\
+\texttt{outputs/results/holdout\_auc.csv} & 50 holdout AUCs \\
+\texttt{outputs/results/permutation\_auc.csv} & 100 permutation AUCs \\
+\texttt{outputs/results/feature\_importances.csv} & Impurity importances \\
+\texttt{outputs/results/shap\_values.csv} & Per-sample SHAP, 23 rows \\
+\texttt{src/analysis/microbiome\_analysis.py} & ILS construction, label-derived MDS term \\
+\texttt{src/rag/build\_knowledge\_base.py} & 10 fact cards \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Experiment settings.}
+E0 and E1 use the repository's pinned versions (Python 3.11, NumPy 1.26.4,
+pandas 2.2.2, scikit-learn 1.4.2, statsmodels 0.14.2) and replicate
+\texttt{train\_longevity\_classifier} exactly: gradient boosting with 100
+estimators, learning rate 0.1, seed 42; stratified 5-fold CV (seed 42);
+20 repeated CVs (seeds 100--119); 50 stratified 70/30 holdouts (seed 2026);
+100 permutations (NumPy generator seed 123). E2 uses the same model and CV
+(scikit-learn 1.9.1), 20 replicates per $\delta$ with per-replicate seeds,
+100 permutations each, significance at $p\le0.05$, and a screen threshold of
+single-feature AUC $\ge0.95$ (orientation-free). E3 scans \texttt{src/} and
+the two entry-point scripts.
+
+\noindent The single-feature check of Table~\ref{tab:singlefeature}:
+\begin{quote}\small\ttfamily
+import pandas as pd\\
+from sklearn.metrics import roc\_auc\_score\\
+from src.analysis.microbiome\_analysis import integrated\_longevity\_score\\
+m = pd.read\_csv("data/processed/microbiome/microbiome\_processed.csv")\\
+de = pd.read\_csv("data/processed/transcriptomics/"\\
+\hspace*{5em}"DE\_centenarian\_vs\_young.csv")\\
+ils = integrated\_longevity\_score(m, de)\\
+sub = ils[ils.group.isin(["centenarian", "young"])]\\
+y = (sub.group == "centenarian").astype(int)\\
+for f in ["ILS", "ils\_mds", "ils\_taxa", "ils\_diversity"]:\\
+\hspace*{2em}a = roc\_auc\_score(y, sub[f]); print(f, round(max(a, 1 - a), 4))
+\end{quote}
+Expected output: \texttt{ILS 1.0}, \texttt{ils\_mds 1.0},
+\texttt{ils\_taxa 1.0}, \texttt{ils\_diversity 0.5606}. The ILS values are
+AUCs of label-derived features, i.e.\ the leakage, not model performance.
+
+\end{document}

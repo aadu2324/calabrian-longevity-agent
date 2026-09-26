@@ -1,0 +1,83 @@
+{
+  "files_scanned": 16,
+  "findings": [
+    {
+      "file": "src/analysis/microbiome_analysis.py",
+      "line": 19,
+      "function": "alpha_diversity_stats",
+      "column": "g"
+    },
+    {
+      "file": "src/analysis/microbiome_analysis.py",
+      "line": 19,
+      "function": "alpha_diversity_stats",
+      "column": "mean"
+    },
+    {
+      "file": "src/analysis/microbiome_analysis.py",
+      "line": 19,
+      "function": "alpha_diversity_stats",
+      "column": "sd"
+    },
+    {
+      "file": "src/analysis/microbiome_analysis.py",
+      "line": 19,
+      "function": "alpha_diversity_stats",
+      "column": "n"
+    },
+    {
+      "file": "src/analysis/microbiome_analysis.py",
+      "line": 76,
+      "function": "diet_microbiome_correlation",
+      "column": "mds_proxy"
+    },
+    {
+      "file": "src/analysis/microbiome_analysis.py",
+      "line": 107,
+      "function": "integrated_longevity_score",
+      "column": "mds_proxy"
+    },
+    {
+      "file": "src/analysis/ml_classifier.py",
+      "line": 105,
+      "function": "train_longevity_classifier",
+      "column": "n_samples"
+    },
+    {
+      "file": "src/analysis/ml_classifier.py",
+      "line": 106,
+      "function": "train_longevity_classifier",
+      "column": "n_features"
+    },
+    {
+      "file": "src/analysis/ml_classifier.py",
+      "line": 107,
+      "function": "train_longevity_classifier",
+      "column": "cv_auc"
+    },
+    {
+      "file": "src/analysis/ml_classifier.py",
+      "line": 118,
+      "function": "train_longevity_classifier",
+      "column": "perm_p_value"
+    },
+    {
+      "file": "src/data_pipeline/download_datasets.py",
+      "line": 103,
+      "function": "generate_rampelli_proxy",
+      "column": "sample_id"
+    },
+    {
+      "file": "src/data_pipeline/download_datasets.py",
+      "line": 106,
+      "function": "generate_rampelli_proxy",
+      "column": "shannon"
+    },
+    {
+      "file": "src/data_pipeline/download_datasets.py",
+      "line": 110,
+      "function": "generate_rampelli_proxy",
+      "column": "taxon"
+    }
+  ]
+}

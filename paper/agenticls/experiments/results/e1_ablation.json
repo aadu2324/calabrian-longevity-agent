@@ -1,0 +1,67 @@
+{
+  "full (as published)": {
+    "cv_auc": 1.0,
+    "repeated_cv_auc_mean": 1.0,
+    "repeated_cv_auc_std": 0.0,
+    "holdout_auc_mean": 1.0,
+    "holdout_auc_std": 0.0,
+    "perm_auc_mean": 0.49193181818181814,
+    "perm_auc_std": 0.14176590183371277,
+    "perm_p_value": 0.009900990099009901,
+    "features": [
+      "ILS",
+      "ils_diversity",
+      "ils_taxa",
+      "ils_mds",
+      "shannon_computed",
+      "richness"
+    ]
+  },
+  "drop label lookup (MDS, ILS)": {
+    "cv_auc": 1.0,
+    "repeated_cv_auc_mean": 0.9926136363636363,
+    "repeated_cv_auc_std": 0.02094539961698677,
+    "holdout_auc_mean": 0.9975,
+    "holdout_auc_std": 0.017677669529663688,
+    "perm_auc_mean": 0.49886363636363634,
+    "perm_auc_std": 0.1454343970396259,
+    "perm_p_value": 0.009900990099009901,
+    "features": [
+      "ils_diversity",
+      "ils_taxa",
+      "shannon_computed",
+      "richness"
+    ]
+  },
+  "diversity only": {
+    "cv_auc": 0.4696969696969697,
+    "repeated_cv_auc_mean": 0.39981060606060603,
+    "repeated_cv_auc_std": 0.08592528271445904,
+    "holdout_auc_mean": 0.41916666666666663,
+    "holdout_auc_std": 0.1924028305570092,
+    "perm_auc_mean": 0.48397727272727276,
+    "perm_auc_std": 0.14632491414861062,
+    "perm_p_value": 0.6039603960396039,
+    "features": [
+      "ils_diversity",
+      "shannon_computed",
+      "richness"
+    ]
+  },
+  "replication_check": {
+    "exact_match": [
+      "cv_auc",
+      "repeated_cv_auc_mean",
+      "holdout_auc_mean",
+      "perm_p_value"
+    ],
+    "perm_auc_mean": {
+      "rerun": 0.49193181818181814,
+      "committed": 0.49280303030303024
+    },
+    "perm_auc_std": {
+      "rerun": 0.14176590183371277,
+      "committed": 0.14294164285179461
+    }
+  }
+}
