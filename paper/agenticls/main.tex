@@ -1,3 +1,4 @@
+\ifdefined\pdftexversion\pdfoutput=1\fi % arXiv: build with pdflatex
 % ===========================================================================
 % AgenticLS @ NeurIPS 2026 (Track II: evaluation / reliability) -- anonymized.
 % Condensed from ../main.tex (the arXiv preprint). Build: tectonic main.tex
@@ -6,11 +7,21 @@
 % the file it was read from, relative to calabrian-longevity-agent/. All values
 % were re-read from those files on 2026-09-24 before this version was written.
 % ANONYMITY RULE: no author names, affiliations, venue of the prior version,
-% or funding appear anywhere in this source, including comments.
+% or funding appear anywhere in this file, including comments. Those live only
+% in arxiv_front.tex, loaded when \anonfalse (the arXiv build;
+% make_arxiv_tarball.sh flips the switch in a staged copy).
 % ===========================================================================
 
 \documentclass{article}
-\usepackage[dblblindworkshop]{neurips_2026}
+
+\newif\ifanon
+\anontrue % BUILD-MODE: \anontrue = anonymous workshop copy, \anonfalse = arXiv
+
+\ifanon
+  \usepackage[dblblindworkshop]{neurips_2026}
+\else
+  \usepackage[preprint]{neurips_2026}
+\fi
 \workshoptitle{Agentic AI for Biological Discovery}
 
 \usepackage[utf8]{inputenc}
@@ -28,10 +39,24 @@
 
 \graphicspath{{figures/}}
 
+% Text that differs between the anonymous and arXiv builds. arxiv_front.tex
+% redefines all of these for the named version.
+\newcommand{\SystemIntro}{The audited system, CLA,}
+\newcommand{\PriorVersion}{An earlier two-page version was accepted as a poster
+abstract (venue withheld for review) but was never presented or published.}
+\newcommand{\WorkflowFigure}{workflow_anon.png}
+\newcommand{\WorkflowProvenance}{reproduced from the earlier version (title band
+cropped for anonymity)}
+\newcommand{\CodeAvailability}{available on request (withheld here for anonymity)}
+\newcommand{\PaperAuthors}{Anonymous Author(s)}
+\newcommand{\PdfAuthors}{}
+\newcommand{\Acknowledgments}{}
+\ifanon\else\input{arxiv_front}\fi
+
 % Empty PDF metadata: nothing identifying in the document information dict.
 \hypersetup{
   pdftitle={A Permutation-Validated AUC of 1.000 Was Target Leakage: Auditing the Checks a Discovery Pipeline Runs on Itself},
-  pdfauthor={},
+  pdfauthor={\PdfAuthors},
   pdfsubject={},
   pdfkeywords={},
   pdfcreator={},
@@ -42,21 +67,23 @@
 \title{A Permutation-Validated AUC of 1.000 Was Target Leakage:\\
 Auditing the Checks a Discovery Pipeline Runs on Itself}
 
-\author{Anonymous Author(s)}
+\author{\PaperAuthors}
 
 \begin{document}
 % The style's anonymous mode hard-codes the main-conference notice; name the workshop.
+\ifanon
 \makeatletter
 \renewcommand{\@noticestring}{Submitted to the NeurIPS 2026 Workshop on Agentic AI
 for Biological Discovery (AgenticLS). Do not distribute.}
 \makeatother
+\fi
 \maketitle
 
 \begin{abstract}
 Agentic discovery pipelines increasingly validate their own results, and the
 checks they reach for are resampling diagnostics. We report a case where those
 diagnostics certified a result that was entirely an artifact, and we test what
-would have caught it. The audited system, CLA, is a fully local
+would have caught it. \SystemIntro{} is a fully local
 pipeline coupling multi-omics feature fusion and a gradient-boosting classifier
 with a retrieval-augmented, on-device language model. \textbf{All data in this
 paper are synthetic}: every number was computed on cohorts produced by seeded
@@ -93,8 +120,7 @@ offline pipeline that takes an expression matrix and a taxon abundance table
 through differential expression, diversity analysis, a fixed-weight fused
 score, and a gradient-boosting classifier with three robustness diagnostics,
 and exposes the results through a retrieval-augmented, on-device language model.
-An earlier two-page version was accepted as a poster abstract (venue withheld
-for review) but was never presented or published. It reported a classifier AUC of 1.000,
+\PriorVersion{} It reported a classifier AUC of 1.000,
 flagged the value as suspicious, and supported it with all three diagnostics,
 every one of which passed. Re-deriving each reported number from the
 repository's artifact files showed that this AUC is target leakage, that the
@@ -155,9 +181,8 @@ alternate)~\citep{lewis2020rag,dubey2024llama3,abdin2024phi4}.
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=0.92\linewidth]{workflow_anon.png}
-  \caption{CLA workflow, reproduced from the earlier version (title band cropped
-  for anonymity). \textbf{Three corrections.} (1) The data boxes name GSE81089 and Rampelli et
+  \includegraphics[width=0.92\linewidth]{\WorkflowFigure}
+  \caption{CLA workflow, \WorkflowProvenance. \textbf{Three corrections.} (1) The data boxes name GSE81089 and Rampelli et
   al.; the runs behind every number here used the repository's synthetic
   generators instead (Section~\ref{sec:provenance}). (2) The ``AUC 1.000''
   box is the leaked result; Section~\ref{sec:leakage} shows it is fully
@@ -582,9 +607,10 @@ health decision. This paper corrects a claim made in the earlier accepted abstra
 
 \paragraph{Code and data availability.}
 The pipeline, generators, and every artifact file behind a reported number
-are held in one repository, available on request (withheld here for
-anonymity). Appendix~\ref{app:artifacts} indexes the files and gives the
+are held in one repository, \CodeAvailability. Appendix~\ref{app:artifacts} indexes the files and gives the
 leakage check.
+
+\Acknowledgments
 
 {\small
 \bibliographystyle{plainnat}
