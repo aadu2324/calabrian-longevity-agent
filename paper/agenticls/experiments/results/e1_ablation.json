@@ -5,8 +5,8 @@
     "repeated_cv_auc_std": 0.0,
     "holdout_auc_mean": 1.0,
     "holdout_auc_std": 0.0,
-    "perm_auc_mean": 0.49193181818181814,
-    "perm_auc_std": 0.14176590183371277,
+    "perm_auc_mean": 0.49280303030303024,
+    "perm_auc_std": 0.14294164285179461,
     "perm_p_value": 0.009900990099009901,
     "features": [
       "ILS",
@@ -23,8 +23,8 @@
     "repeated_cv_auc_std": 0.02094539961698677,
     "holdout_auc_mean": 0.9975,
     "holdout_auc_std": 0.017677669529663688,
-    "perm_auc_mean": 0.49886363636363634,
-    "perm_auc_std": 0.1454343970396259,
+    "perm_auc_mean": 0.4981060606060606,
+    "perm_auc_std": 0.1455061294168055,
     "perm_p_value": 0.009900990099009901,
     "features": [
       "ils_diversity",
@@ -35,12 +35,12 @@
   },
   "diversity only": {
     "cv_auc": 0.4696969696969697,
-    "repeated_cv_auc_mean": 0.39981060606060603,
-    "repeated_cv_auc_std": 0.08592528271445904,
+    "repeated_cv_auc_mean": 0.39715909090909085,
+    "repeated_cv_auc_std": 0.08586198178698631,
     "holdout_auc_mean": 0.41916666666666663,
     "holdout_auc_std": 0.1924028305570092,
-    "perm_auc_mean": 0.48397727272727276,
-    "perm_auc_std": 0.14632491414861062,
+    "perm_auc_mean": 0.48435606060606057,
+    "perm_auc_std": 0.14601933407720052,
     "perm_p_value": 0.6039603960396039,
     "features": [
       "ils_diversity",
@@ -56,12 +56,30 @@
       "perm_p_value"
     ],
     "perm_auc_mean": {
-      "rerun": 0.49193181818181814,
+      "rerun": 0.49280303030303024,
       "committed": 0.49280303030303024
     },
     "perm_auc_std": {
-      "rerun": 0.14176590183371277,
+      "rerun": 0.14294164285179461,
       "committed": 0.14294164285179461
     }
+  },
+  "environment": {
+    "recorded_at_utc": "2026-12-22T08:28:17+00:00",
+    "python": "3.12.7",
+    "python_implementation": "CPython",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "packages": {
+      "numpy": "1.26.4",
+      "pandas": "2.2.3",
+      "scipy": "1.16.0",
+      "scikit-learn": "1.8.0",
+      "statsmodels": "0.14.6",
+      "shap": "0.51.0",
+      "joblib": "1.4.2",
+      "xgboost": "3.1.2"
+    },
+    "git_commit": "6a4ee51c6a3dbcaccb09e86c59dc623684a34d19",
+    "git_dirty": true
   }
 }

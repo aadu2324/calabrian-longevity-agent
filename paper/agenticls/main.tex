@@ -64,8 +64,8 @@ cropped for anonymity)}
   hidelinks
 }
 
-\title{A Permutation-Validated AUC of 1.000 Was Target Leakage:\\
-Auditing the Checks a Discovery Pipeline Runs on Itself}
+\title{CLA: A Local Multi-Omics Discovery Pipeline, and the Target Leakage\\
+Behind Its Permutation-Validated AUC of 1.000}
 
 \author{\PaperAuthors}
 
@@ -80,57 +80,71 @@ for Biological Discovery (AgenticLS). Do not distribute.}
 \maketitle
 
 \begin{abstract}
-Agentic discovery pipelines increasingly validate their own results, and the
-checks they reach for are resampling diagnostics. We report a case where those
+Discovery pipelines increasingly validate their own results, and the checks
+they reach for are resampling diagnostics. We report a case where those
 diagnostics certified a result that was entirely an artifact, and we test what
 would have caught it. \SystemIntro{} is a fully local
 pipeline coupling multi-omics feature fusion and a gradient-boosting classifier
 with a retrieval-augmented, on-device language model. \textbf{All data in this
 paper are synthetic}: every number was computed on cohorts produced by seeded
-generators, not on human data. On a 23-sample task the classifier reached a
+generators, not on human data, and \textbf{the pipeline is scripted: no LLM
+agent ran at any stage of the work reported here.} On a 23-sample task the classifier reached a
 cross-validated AUC of 1.000, confirmed by 20 repeated CVs, 50 repeated
 holdouts, and a permutation test ($p=0.0099$) --- and that AUC was entirely
 target leakage: two features are functions of the group label plus noise and
 each alone separates the classes perfectly. We then (i) re-execute the pipeline, which
-reproduces every reported classifier value except the permutation null;
+reproduces every reported classifier value exactly;
 (ii) show that removing the obvious leak is not enough (a second route through
 the data generator keeps the AUC at 1.000, and only the unleaked features fall
 to chance, $0.47$); (iii) sweep leakage strength in a matched simulation,
 where the permutation test validates 63 of 120 leaked replicates and a
-single-feature screen misses 16 of those 63; and (iv) run an 85-line static
-label-flow check that flags every leak route the manual audit found. For
-agentic pipelines, the verification step must inspect how features were built,
-not only resample them.
+single-feature screen misses 16 of those 63; and (iv) run a 93-line static
+label-flow check that flags every leak route the manual audit found. Whether a
+pipeline is scripted or agent-driven, the verification step must inspect how
+features were built, not only resample them.
 \end{abstract}
 
 % ===========================================================================
 \section{Introduction}
 % ===========================================================================
 
-LLM-based agents now plan analyses, call tools, write and execute code, and
-report findings across the life sciences~\citep{gao2024agents,boiko2023coscientist,bran2024chemcrow,roohani2024biodiscoveryagent,lu2024aiscientist}.
-As more of the loop is automated, the \emph{verification} step becomes
-load-bearing: whatever checks the pipeline runs on its own outputs decide what
-is reported upward. For a supervised model on a small cohort, the checks an
-analyst --- human or agent --- reaches for first are cross-validation,
-repeated holdout, and a label-permutation test~\citep{ojala2010permutation}.
+This paper corrects our own earlier work, and the correction is the result.
+\PriorVersion{} That version attributed its transcriptomic data to GEO
+accession GSE81089 and its microbiome data to a published Italian cohort.
+Neither attribution describes the runs that produced its numbers: both inputs
+came from seeded generators inside the repository, and the cited accession is
+in any case a lung-tissue RNA-seq series rather than the cohort implied.
+\textbf{We withdraw that version's data-source attributions, and with them its
+inference that molecular separation is concentrated at the extremes of the age
+range}, which rested on contrasts computed over differently sized simulations.
+What survives is a software result and a methodological one, reported below.
 
-This paper is a worked example of those checks failing silently. CLA is an
-offline pipeline that takes an expression matrix and a taxon abundance table
-through differential expression, diversity analysis, a fixed-weight fused
-score, and a gradient-boosting classifier with three robustness diagnostics,
-and exposes the results through a retrieval-augmented, on-device language model.
-\PriorVersion{} It reported a classifier AUC of 1.000,
-flagged the value as suspicious, and supported it with all three diagnostics,
-every one of which passed. Re-deriving each reported number from the
-repository's artifact files showed that this AUC is target leakage, that the
-cohorts were synthetic, and that the abstract's data-source attributions did
-not describe the runs that produced its numbers.
+The methodological one concerns verification. Whatever checks a pipeline runs
+on its own outputs decide what is reported upward, and for a supervised model
+on a small cohort the checks an analyst reaches for first are
+cross-validation, repeated holdout, and a label-permutation
+test~\citep{ojala2010permutation}. This paper is a worked example of all three
+failing silently. CLA is an offline pipeline that takes an expression matrix
+and a taxon abundance table through differential expression, diversity
+analysis, a fixed-weight fused score, and a gradient-boosting classifier with
+those three robustness diagnostics, and exposes the results through a
+retrieval-augmented, on-device language model. It reported a classifier AUC of
+1.000, flagged the value as suspicious, and supported it with all three
+diagnostics, every one of which passed. Re-deriving each reported number from
+the repository's artifact files showed that this AUC is target leakage.
+
+The same verification question is now being asked of LLM-driven discovery
+agents, which plan analyses, call tools, and execute
+code~\citep{gao2024agents,boiko2023coscientist,bran2024chemcrow,roohani2024biodiscoveryagent,lu2024aiscientist}.
+We take that as motivation rather than scope: the pipeline audited here is
+scripted Python, no agent ran, and we are explicit in
+Section~\ref{sec:lessons} about which of our conclusions transfer to an
+agent-driven setting and which are untested.
 
 \paragraph{Contributions.}
 (i) A provenance audit mapping every reported statistic to its artifact file
-and code path, plus a re-execution of the classifier stage under pinned
-dependencies (Sections~\ref{sec:provenance} and~\ref{sec:experiments}).
+and code path, plus a re-execution of the classifier stage
+(Sections~\ref{sec:provenance} and~\ref{sec:experiments}).
 (ii) A characterisation of the leakage: three features each reach
 single-feature AUC 1.000 with no classifier, and resampling diagnostics are
 structurally unable to detect this (Section~\ref{sec:leakage}).
@@ -410,17 +424,23 @@ material; every number below is read from those files.
 
 \paragraph{E0: Re-execution.}
 Calling the pipeline's own, unmodified \texttt{train\_longevity\_classifier} on
-the committed inputs under the pinned dependencies (scikit-learn 1.4.2, NumPy
-1.26.4) reproduces the CV, repeated-CV, and holdout AUCs, the permutation
-$p$-value, the feature importances, and the SHAP values exactly. The
-permutation null does not: it re-executes as $0.492\pm0.142$ against the
-committed $0.493\pm0.143$, with $p$ unchanged.
-% experiments/results/e0_reexecute.json (importances max diff 0.0, SHAP 4.4e-16)
-% rerun perm mean 0.49193, std 0.14177; committed 0.49280, 0.14294
-The committed \texttt{outputs/} directory mixes runs of two entry points, and
-we could not identify which run wrote the committed null. The difference does
-not change any conclusion, but it is the kind of discrepancy that provenance
-binding, not re-reading a results table, surfaces.
+the committed inputs reproduces every artifact exactly, the permutation null
+($0.493\pm0.143$) included, along with the CV, repeated-CV, and holdout AUCs,
+the permutation $p$-value, the feature importances, and the SHAP values. An
+earlier re-execution of this same experiment returned a permutation null of
+$0.492\pm0.142$, with $p$ unchanged. We report both runs rather than only the
+one that agrees. The difference changes no leakage-relevant quantity, but we
+cannot explain it: that run recorded no environment, and the artifacts it left
+assume a POSIX path separator and a UTF-8 default encoding, neither of which
+holds on the host used here. Not being able to account for a difference between
+two runs of one's own audit is the failure this paper is about, so
+Appendix~\ref{app:artifacts} now records the environment of every run.
+% experiments/results/e0_reexecute.json (all five artifacts match, max diff 0.0)
+% rerun perm mean 0.49280, std 0.14294 == committed (exact); earlier run 0.49193, 0.14177
+The committed \texttt{outputs/} directory still mixes runs of two entry points,
+so which run wrote which committed artifact cannot be recovered from the
+directory alone: the kind of gap that provenance binding, not re-reading a
+results table, surfaces.
 
 \paragraph{E1: Fixing the obvious leak is not enough.}
 Table~\ref{tab:ablation} re-runs the full protocol on feature subsets.
@@ -441,12 +461,12 @@ leaked result, with every diagnostic still passing.
 \toprule
 \textbf{Features} & \textbf{CV AUC} & \textbf{Rep.\ CV} & \textbf{Holdout} & \textbf{Perm.\ null} & \textbf{$p$} \\
 \midrule
-All six (as published)          & 1.000 & $1.000\pm0.000$ & $1.000\pm0.000$ & $0.492\pm0.142$ & 0.010 \\
-Drop MDS lookup and ILS         & 1.000 & $0.993\pm0.021$ & $0.998\pm0.018$ & $0.499\pm0.145$ & 0.010 \\
-Diversity only                  & 0.470 & $0.400\pm0.086$ & $0.419\pm0.192$ & $0.484\pm0.146$ & 0.604 \\
+All six (as published)          & 1.000 & $1.000\pm0.000$ & $1.000\pm0.000$ & $0.493\pm0.143$ & 0.010 \\
+Drop MDS lookup and ILS         & 1.000 & $0.993\pm0.021$ & $0.998\pm0.018$ & $0.498\pm0.146$ & 0.010 \\
+Diversity only                  & 0.470 & $0.397\pm0.086$ & $0.419\pm0.192$ & $0.484\pm0.146$ & 0.604 \\
 \bottomrule
 \end{tabular}
-% experiments/results/e1_ablation.json (pinned deps; full row = re-execution)
+% experiments/results/e1_ablation.json (full row = re-execution; env not recorded)
 \caption{E1: the pipeline's exact protocol on feature subsets (synthetic
 data). Both AUCs of 1.000 are target leakage: the first through the label
 lookup, the second through the generator's group-conditioned taxa. Once no
@@ -489,8 +509,8 @@ a screen for near-perfect separators misses.
 \end{figure}
 
 \paragraph{E3: A static label-flow check.}
-Data-only checks cannot separate leakage from signal; code can. We wrote an
-85-line intraprocedural taint check over the Python AST: a value is tainted if
+Data-only checks cannot separate leakage from signal; code can. We wrote a
+93-line intraprocedural taint check over the Python AST: a value is tainted if
 it reads a label (a name such as \texttt{group}, or a \texttt{["group"]}
 subscript), taint propagates through assignments and loop targets, and a
 finding is any write of a tainted value into a data column or record field.
@@ -555,9 +575,11 @@ step:
         After removing one, re-run the flow check and the ablation rather
         than accepting the next passing diagnostic.
   \item \textbf{Bind every reported number to a re-executable run (E0).}
-        Record the artifact and code for each value and re-execute before
-        reporting; this exposed the synthetic cohorts, the mismatched
-        accession, and the non-reproducing permutation null.
+        Record the artifact, the code \emph{and the environment} for each
+        value, and re-execute before reporting; this exposed the synthetic
+        cohorts and the mismatched accession, and an unrecorded environment
+        is why a permutation null that differed between two runs of our own
+        audit cannot now be explained.
   \item \textbf{Label synthetic results as positive controls} in every
         summary the pipeline emits.
 \end{enumerate}
@@ -652,13 +674,31 @@ Paths are relative to the repository root.
 \end{center}
 
 \paragraph{Experiment settings.}
-E0 and E1 use the repository's pinned versions (Python 3.11, NumPy 1.26.4,
-pandas 2.2.2, scikit-learn 1.4.2, statsmodels 0.14.2, shap 0.45.1). E0 calls
-\texttt{train\_longevity\_classifier} unmodified; E1 re-implements its protocol: gradient boosting with 100
-estimators, learning rate 0.1, seed 42; stratified 5-fold CV (seed 42);
-20 repeated CVs (seeds 100--119); 50 stratified 70/30 holdouts (seed 2026);
-100 permutations (NumPy generator seed 123). E2 uses the same model and CV
-(Python 3.12, NumPy 2.5.3, scikit-learn 1.9.1), 20 replicates per $\delta$ with per-replicate seeds,
+The audited pipeline pins its dependencies in \texttt{requirements.txt} (NumPy
+1.26.4, pandas 2.2.2, scipy 1.13.0, scikit-learn 1.4.2, statsmodels 0.14.2,
+shap 0.45.1), but none of its own result files records the environment it ran
+under, and the host used here does not match those pins: it reports Python
+3.12.7, NumPy 1.26.4, pandas 2.2.3, scipy 1.16.0, scikit-learn 1.8.0,
+statsmodels 0.14.6, and shap 0.51.0. We therefore report the pins as pins and
+the measured environment as measured, and claim neither as the environment of
+the original pipeline run. Each E0--E3 result file now carries an
+\texttt{environment} block recording the interpreter, platform, tracked package
+versions, commit, and working-tree state of the run that wrote it. On this host
+E0 reproduces the pipeline's committed artifacts exactly and E2 reproduces its
+counts exactly (120 leaked, 63 permutation-validated, 16 screen-misses), so
+those counts are not an artifact of one library generation. Reproducing E3 here
+first required two portability fixes to our own checker, an explicit UTF-8
+decode and POSIX-normalised paths: without them it aborted on a cp1252 default
+encoding and wrote host-specific separators. With them it reproduces the
+committed findings exactly (16 files, 13 findings). Recording the environment at
+run time is one of the provenance checks this paper argues for, and the pipeline
+we audit did not do it.
+
+E0 calls \texttt{train\_longevity\_classifier} unmodified; E1 re-implements its
+protocol: gradient boosting with 100 estimators, learning rate 0.1, seed 42;
+stratified 5-fold CV (seed 42); 20 repeated CVs (seeds 100--119); 50 stratified
+70/30 holdouts (seed 2026); 100 permutations (NumPy generator seed 123). E2 uses
+the same model and CV, 20 replicates per $\delta$ with per-replicate seeds,
 100 permutations each, significance at $p\le0.05$, and a screen threshold of
 single-feature AUC $\ge0.95$ (orientation-free). E3 scans \texttt{src/} and
 the two entry-point scripts.

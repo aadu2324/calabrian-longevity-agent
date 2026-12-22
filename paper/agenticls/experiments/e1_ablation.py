@@ -18,7 +18,9 @@ from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import StratifiedKFold, StratifiedShuffleSplit, cross_val_predict
 from sklearn.preprocessing import LabelEncoder
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, ".")
+from _env import capture_environment  # noqa: E402
 from src.analysis.microbiome_analysis import integrated_longevity_score  # noqa: E402
 
 OUT = Path(__file__).parent / "results" / "e1_ablation.json"
@@ -85,6 +87,8 @@ def main():
         "perm_auc_mean": {"rerun": full["perm_auc_mean"], "committed": published["perm_auc_mean"]},
         "perm_auc_std": {"rerun": full["perm_auc_std"], "committed": published["perm_auc_std"]},
     }
+
+    results["environment"] = capture_environment()
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(results, indent=2))

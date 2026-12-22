@@ -14,7 +14,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, ".")
+from _env import capture_environment  # noqa: E402
 from src.analysis.microbiome_analysis import integrated_longevity_score  # noqa: E402
 from src.analysis.ml_classifier import train_longevity_classifier  # noqa: E402
 
@@ -37,7 +39,7 @@ def main():
             a = pd.read_csv(Path(tmp) / f"{name}.csv").select_dtypes("number").to_numpy()
             b = pd.read_csv(COMMITTED / f"{name}.csv").select_dtypes("number").to_numpy()
             files[name] = {"match": bool(np.allclose(a, b, atol=1e-9)), "max_abs_diff": float(np.abs(a - b).max())}
-    result = {"robustness_summary": summary, "files": files}
+    result = {"environment": capture_environment(), "robustness_summary": summary, "files": files}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(result, indent=2))
     print(json.dumps(result, indent=2))

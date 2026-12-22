@@ -9,6 +9,7 @@ is the point. For each delta we run R replicates and record:
   - whether a single-feature screen (max single-feature AUC >= 0.95) fires.
 """
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -16,6 +17,9 @@ from joblib import Parallel, delayed
 from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import StratifiedKFold, cross_val_predict
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _env import capture_environment  # noqa: E402
 
 OUT = Path(__file__).parent / "results" / "e2_leakage_sweep.json"
 DELTAS = [0.0, 0.5, 1.0, 1.5, 2.0, 2.75, 4.0]
@@ -73,6 +77,7 @@ def main():
         })
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps({
+        "environment": capture_environment(),
         "config": {"deltas": DELTAS, "replicates": REPLICATES, "n_perm": N_PERM, "n_noise": N_NOISE,
                    "screen_threshold": SCREEN_THRESHOLD, "alpha": ALPHA, "n": 23},
         "summary": summary, "joint": joint_counts(rows), "replicates": rows}, indent=2))
