@@ -87,7 +87,7 @@ would have caught it. \SystemIntro{} is a fully local
 pipeline coupling multi-omics feature fusion and a gradient-boosting classifier
 with a retrieval-augmented, on-device language model. \textbf{All data in this
 paper are synthetic}: every number was computed on cohorts produced by seeded
-generators, not on human data, and \textbf{the pipeline is scripted: no LLM
+generators, not human data, and \textbf{the pipeline is scripted: no LLM
 agent ran at any stage of the work reported here.} On a 23-sample task the classifier reached a
 cross-validated AUC of 1.000, confirmed by 20 repeated CVs, 50 repeated
 holdouts, and a permutation test ($p=0.0099$) --- and that AUC was entirely
@@ -101,10 +101,9 @@ after building the features --- permuting it one stage earlier lifts the null
 from $0.493$ to $0.901$ and the test stops rejecting, exposing the
 analysis-code leak, while the generator-side route survives that test
 unchanged; (iv) calibrate a single-feature screen, which cannot fire reliably
-on leaks weak enough to look modest; and (v) run a 93-line static label-flow
-check that finds both routes the manual audit found. A reviewer of this paper
-then found a third, preprocessing route that neither the audit nor the check
-catches. Whether a pipeline is scripted or agent-driven, verification has to
+on modest-looking leaks; and (v) run a 93-line static label-flow check that
+finds both routes the manual audit found. A reviewer then found a third,
+preprocessing route that neither catches. Whether a pipeline is scripted or agent-driven, verification has to
 ask how the features were built and at which stage its own checks resample.
 \end{abstract}
 
