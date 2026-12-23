@@ -1,3 +1,19 @@
+*** SUPERSEDED -- DO NOT SUBMIT FROM THIS FILE (noted 2026-12-22) ***
+
+The AgenticLS deadline below passed on 2026-09-26. Everything in this file is
+kept as a record of what was prepared for that workshop and is now out of date
+in three ways: the title was changed when the paper was reframed as a
+self-audit of a scripted pipeline, the abstract still opens with "Agentic
+discovery pipelines", and it still claims E0 reproduces every value "except
+the permutation null" and that the static check is 85 lines. On the recorded
+host E0 reproduces every artifact exactly and the checker is 93 lines.
+
+For the current title, abstract, categories and upload instructions, use
+arxiv-metadata.txt. Before reusing any field here for another venue,
+regenerate it from the built PDF rather than editing this copy.
+
+---------------------------------------------------------------------------
+
 OpenReview fields -- AgenticLS @ NeurIPS 2026 (Track II)
 Portal: https://openreview.net/group?id=NeurIPS.cc/2026/Workshop/AgenticLS
 Deadline: 2026-09-26 23:59 AoE
