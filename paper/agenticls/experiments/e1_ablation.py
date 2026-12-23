@@ -80,8 +80,9 @@ def main():
     for key in exact_keys:
         if not np.isclose(full[key], published[key], atol=1e-9):
             raise SystemExit(f"Replication failed on {key}: {full[key]} vs {published[key]}")
-    # The committed permutation null does not re-execute bit-for-bit (the
-    # outputs/ directory mixes runs of two entry points); record the gap.
+    # Record the committed permutation null alongside the re-executed one. On
+    # the environment now captured in this file they agree exactly; an earlier
+    # run on an unrecorded host did not, so the comparison stays in the output.
     results["replication_check"] = {
         "exact_match": list(exact_keys),
         "perm_auc_mean": {"rerun": full["perm_auc_mean"], "committed": published["perm_auc_mean"]},

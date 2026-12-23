@@ -1,0 +1,93 @@
+{
+  "full (as published)": {
+    "features": [
+      "ILS",
+      "ils_diversity",
+      "ils_taxa",
+      "ils_mds",
+      "shannon_computed",
+      "richness"
+    ],
+    "observed_cv_auc": 1.0,
+    "pipeline_scoped": {
+      "perm_auc_mean": 0.9014393939393939,
+      "perm_auc_std": 0.07088104171597585,
+      "perm_auc_min": 0.7196969696969697,
+      "perm_auc_max": 1.0,
+      "perm_frac_ge_observed": 0.16,
+      "perm_p_value": 0.16831683168316833
+    },
+    "model_scoped": {
+      "perm_auc_mean": 0.49280303030303024,
+      "perm_auc_std": 0.14294164285179461,
+      "perm_p_value": 0.009900990099009901
+    },
+    "null_lift_pipeline_minus_model": 0.40863636363636363,
+    "verdict": "label-derived features: the pipeline-scoped null rises to 0.901 and the test no longer rejects (p=0.1683)"
+  },
+  "drop label lookup (MDS, ILS)": {
+    "features": [
+      "ils_diversity",
+      "ils_taxa",
+      "shannon_computed",
+      "richness"
+    ],
+    "observed_cv_auc": 1.0,
+    "pipeline_scoped": {
+      "perm_auc_mean": 0.4981060606060606,
+      "perm_auc_std": 0.1455061294168055,
+      "perm_auc_min": 0.10606060606060605,
+      "perm_auc_max": 0.8068181818181818,
+      "perm_frac_ge_observed": 0.0,
+      "perm_p_value": 0.009900990099009901
+    },
+    "model_scoped": {
+      "perm_auc_mean": 0.4981060606060606,
+      "perm_auc_std": 0.1455061294168055,
+      "perm_p_value": 0.009900990099009901
+    },
+    "null_lift_pipeline_minus_model": 0.0,
+    "verdict": "observed performance survives upstream permutation: not produced by label flow in the analysis code"
+  },
+  "diversity only": {
+    "features": [
+      "ils_diversity",
+      "shannon_computed",
+      "richness"
+    ],
+    "observed_cv_auc": 0.4696969696969697,
+    "pipeline_scoped": {
+      "perm_auc_mean": 0.48435606060606057,
+      "perm_auc_std": 0.14601933407720052,
+      "perm_auc_min": 0.10227272727272728,
+      "perm_auc_max": 0.7537878787878788,
+      "perm_frac_ge_observed": 0.6,
+      "perm_p_value": 0.6039603960396039
+    },
+    "model_scoped": {
+      "perm_auc_mean": 0.48435606060606057,
+      "perm_auc_std": 0.14601933407720052,
+      "perm_p_value": 0.6039603960396039
+    },
+    "null_lift_pipeline_minus_model": 0.0,
+    "verdict": "no signal to explain at either scope"
+  },
+  "environment": {
+    "recorded_at_utc": "2026-12-23T02:53:58+00:00",
+    "python": "3.12.7",
+    "python_implementation": "CPython",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "packages": {
+      "numpy": "1.26.4",
+      "pandas": "2.2.3",
+      "scipy": "1.16.0",
+      "scikit-learn": "1.8.0",
+      "statsmodels": "0.14.6",
+      "shap": "0.51.0",
+      "joblib": "1.4.2",
+      "xgboost": "3.1.2"
+    },
+    "git_commit": "bc3711693f8d88faba472c6051028bd81b084ffe",
+    "git_dirty": true
+  }
+}

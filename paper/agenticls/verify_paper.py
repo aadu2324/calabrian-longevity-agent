@@ -73,9 +73,12 @@ leaked = sum(x["n"] for x in joint if x["delta"] > 0)
 sig = sum(x["perm_sig"] for x in joint if x["delta"] > 0)
 miss = sum(x["perm_sig_screen_silent"] for x in joint if x["delta"] > 0)
 print(f"-- E2 recomputed from replicates: leaked={leaked} sig={sig} screen_silent={miss}")
-check(f"E2 '{sig} of {leaked}' appears in text", f"{sig} of {leaked}" in tex)
-check(f"E2 'misses {miss} of those {sig}' appears in text",
-      f"misses {miss} of those {sig}" in tex)
+# The pooled counts were deliberately removed: a total over the delta grid is a
+# statement about the grid, not about leakage. Assert they are GONE.
+check("E2 pooled count '63 of 120' is absent from the paper",
+      f"{sig} of {leaked}" not in tex)
+check("E2 pooled count 'misses 16 of those 63' is absent from the paper",
+      f"misses {miss} of those {sig}" not in tex)
 
 # recompute the joint counts straight from the replicate rows, not the summary
 rows = e2["replicates"]
@@ -96,8 +99,10 @@ check("E2 at delta=2.75 screen fires 17/20", s275 == 17, f"{s275}/20")
 check("text states 'fires on 17/20'", "17/20" in tex)
 
 # E3: files scanned and findings
-check(f"E3 files_scanned {e3['files_scanned']} stated in text",
-      f"{e3['files_scanned']} Python files" in tex)
+# The text now states the src/ count (14) plus "the two entry-point scripts";
+# the total it implies is checked against files_scanned further down.
+check("E3 no longer states 16 as the src/ file count",
+      "16 Python files" not in tex)
 check(f"E3 findings count {len(e3['findings'])} stated in text",
       f"it reports {len(e3['findings'])} findings" in tex)
 
@@ -144,6 +149,74 @@ for pkg, ver in (("numpy", "1.26.4"), ("pandas", "2.2.2"), ("scipy", "1.13.0"),
                  ("scikit-learn", "1.4.2"), ("statsmodels", "0.14.2"), ("shap", "0.45.1")):
     check(f"pin quoted for {pkg} {ver} matches requirements.txt",
           pins.get(pkg) == ver and ver in tex, f"req={pins.get(pkg)} in_text={ver in tex}")
+
+# ----------------------------------------------------------------- E4 scope
+e4 = json.loads((res / "e4_pipeline_permutation.json").read_text())
+check("e4 result file records an environment",
+      isinstance(e4.get("environment"), dict) and "packages" in e4["environment"])
+
+
+def cell(mean, sd):
+    return f"${mean:.3f}\\pm{sd:.3f}$"
+
+
+for row, label in (("full (as published)", "full"),
+                   ("drop label lookup (MDS, ILS)", "drop"),
+                   ("diversity only", "div")):
+    r = e4[row]
+    for scope in ("model_scoped", "pipeline_scoped"):
+        s = r[scope]
+        c = cell(s["perm_auc_mean"], s["perm_auc_std"])
+        check(f"E4 {label} {scope} null {c} in Table 5", c in tex, c)
+    # p-values as printed in the table, to 3 dp
+    for scope, want in (("model_scoped", None), ("pipeline_scoped", None)):
+        p = r[scope]["perm_p_value"]
+        check(f"E4 {label} {scope} p={p:.3f} in text or table",
+              f"{p:.3f}" in tex or f"{p:.2f}" in tex, f"{p:.3f}")
+
+# The headline scope claim: the full feature set must flip from rejecting to not
+full4 = e4["full (as published)"]
+check("E4 full: model-scoped rejects at 0.05",
+      full4["model_scoped"]["perm_p_value"] <= 0.05)
+check("E4 full: pipeline-scoped does NOT reject at 0.05",
+      full4["pipeline_scoped"]["perm_p_value"] > 0.05)
+check("E4 full: pipeline null is lifted above 0.6",
+      full4["pipeline_scoped"]["perm_auc_mean"] > 0.6)
+drop4 = e4["drop label lookup (MDS, ILS)"]
+check("E4 drop: the two scopes agree (lift ~ 0), i.e. route 2 is invisible upstream",
+      abs(drop4["null_lift_pipeline_minus_model"]) < 1e-12)
+check("paper states the 0.901 lifted null", "0.901" in tex)
+check("paper no longer claims structural undetectability",
+      "structurally unable" not in tex)
+check("paper no longer claims the diagnostics were correctly implemented",
+      "all three diagnostics are correctly implemented" not in tex)
+check("paper names the third (preprocessing) leak route",
+      "scaling fitted outside the task" in tex.lower() or "MinMaxScaler" in tex)
+
+# ------------------------------------------------------- E2 per-delta screen
+rows2 = e2["replicates"]
+thr = e2["config"]["screen_threshold"]
+fires = {}
+for delta in e2["config"]["deltas"]:
+    sub = [r for r in rows2 if r["delta"] == delta]
+    fires[delta] = (sum(1 for r in sub if r["max_single_auc"] >= thr), len(sub))
+for delta in (1.5, 2.0, 2.75, 4.0):
+    k, n = fires[delta]
+    check(f"E2 screen {k}/{n} at delta={delta} stated in text",
+          f"{k}/{n} at $\\delta={delta:g}$" in tex or f"{k}/{n}" in tex, f"{k}/{n}")
+check("E2 screen never fires below delta=1",
+      all(fires[d][0] == 0 for d in (0.0, 0.5, 1.0)))
+
+# ------------------------------------------------- audited-repo derived facts
+repo = PAPER.parents[1] / "calabrian-longevity-agent"
+n_src = len(list((repo / "src").rglob("*.py")))
+n_run = len(list(repo.glob("run_*.py")))
+check(f"E3 scan claim: {n_src} src files stated in text",
+      f"{n_src} Python files" in tex, f"src has {n_src}")
+check(f"E3 scanned total {n_src + n_run} equals files_scanned {e3['files_scanned']}",
+      n_src + n_run == e3["files_scanned"])
+
+check("Rampelli attribution now carries a citation", "rampelli2015" in cited)
 
 print()
 print(f"{'ALL CHECKS PASS' if not fails else str(len(fails)) + ' CHECK(S) FAILED'}")
