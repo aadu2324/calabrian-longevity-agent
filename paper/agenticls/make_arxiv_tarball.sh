@@ -13,7 +13,30 @@
 # arXiv's own preview is a true pdflatex check -- read it before announcing.
 #
 # Usage: TECTONIC=/path/to/tectonic bash paper/agenticls/make_arxiv_tarball.sh
+#
+# SUPERSEDED (2026-12-22) by make_arxiv_tarball.py, which builds with pdflatex,
+# the engine arXiv actually uses, and fails on undefined citations or
+# references as well. Both scripts write the SAME arxiv-submission.tar.gz, so
+# running this one silently replaces a pdflatex-verified tarball with a
+# tectonic-verified one -- a weaker guarantee for the same filename. It
+# therefore refuses to run unless you opt in explicitly.
 set -euo pipefail
+
+if [ "${ALLOW_TECTONIC_BUILD:-0}" != "1" ]; then
+  cat >&2 <<'GUARD'
+make_arxiv_tarball.sh is superseded by make_arxiv_tarball.py.
+
+  python paper/agenticls/make_arxiv_tarball.py
+
+The Python build uses pdflatex (what arXiv runs) rather than tectonic/XeTeX,
+and additionally fails on any undefined citation or reference. Both write the
+same arxiv-submission.tar.gz, so this script would overwrite the verified
+tarball with one checked by a different engine.
+
+To run it anyway:  ALLOW_TECTONIC_BUILD=1 bash paper/agenticls/make_arxiv_tarball.sh
+GUARD
+  exit 2
+fi
 
 TECTONIC="${TECTONIC:-tectonic}"
 PAPER_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
