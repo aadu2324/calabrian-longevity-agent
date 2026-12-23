@@ -166,18 +166,52 @@ Tool-using LLM agents have been applied to chemical synthesis
 planning and execution~\citep{boiko2023coscientist,bran2024chemcrow}, genetic
 perturbation design~\citep{roohani2024biodiscoveryagent}, and end-to-end
 automated research~\citep{lu2024aiscientist}; \citet{gao2024agents}
-survey the biomedical setting. Our case concerns that verification
-layer, not agent capability.
+survey the biomedical setting. Our case concerns the verification layer such
+systems inherit, not agent capability.
+
+\paragraph{When a pipeline certifies its own error.}
+\citet{luo2025automate} catalogue failure modes of AI-scientist systems and
+argue that added automation costs the operator visibility into them. Closest to
+this paper, \citet{paul2026reproducible} argue that re-execution establishes
+only that a result was produced as described, not that it was produced
+correctly, and that cheap checks independent of the generating code catch
+defects re-execution cannot. We read our case as the uninjected form of their
+argument: the defect here was not planted in order to be caught but was
+produced, validated and reported by the pipeline itself, and accepted as a
+poster abstract before we found it. E0 is an unusually sharp instance of their
+claim. Re-execution reproduces all five committed artifacts to the last digit
+(Section~\ref{sec:experiments}) and tells us nothing at all about the leak: a
+perfect reproduction and a wholly spurious result are the same observation
+here. \citet{vangala2025dependency} find that agent-written code frequently
+omits the dependency information needed to re-run it; the unrecorded
+environments we report in Appendix~\ref{app:artifacts} are that same gap in
+hand-written code.
 
 \paragraph{Leakage and validation.}
 \citet{kaufman2012leakage} formalised leakage as target
 information entering the training representation; \citet{kapoor2023leakage} documented its prevalence across ML-based
-science, including features derived from label-related quantities.
+science, including features derived from label-related quantities, and
+\citet{korkmaz2026bioleak} package leakage-aware diagnostics for applied
+biostatistics.
 \citet{varoquaux2018smallsample} showed that cross-validated
 estimates on small samples have wide error bars. \citet{ojala2010permutation} define the permutation test we used; its
 null is independence of features and labels, which is exactly what a
 label-conditioned generator violates. \citet{chen2021synthetic}
 discuss the limits of synthetic data for validating health ML models.
+
+\paragraph{Static detection of leakage.}
+Reading the code instead of resampling the data is established practice.
+\citet{yang2022leakage} build a static data-flow analysis for leakage in
+computational notebooks and report it ``pervasive among over 100,000 analyzed
+public notebooks''. Their analysis is considerably more capable than ours and
+we claim no advance on it; E3 (Section~\ref{sec:experiments}) is a deliberately
+minimal re-implementation of the same idea. Its purpose is to set a lower
+bound on what the audited pipeline's verification step would have needed: 93
+lines of intraprocedural taint tracking flag every leak route that a full
+manual provenance audit of this pipeline found. The claim is about where
+verification effort pays, not about detector design, and
+Section~\ref{sec:lessons} states what we therefore do and do not take E3 to
+show.
 
 % ===========================================================================
 \section{System Under Audit}
@@ -482,7 +516,13 @@ $\delta\in\{0,0.5,1,1.5,2,2.75,4\}$ with 20 replicates each and a
 100-permutation test per replicate. Because the leaked feature is
 statistically identical to a real effect of size $\delta$, no data-only check
 can distinguish the two; the question is only which checks fire.
-Figure~\ref{fig:e2} shows the result. With no leakage the permutation test is
+Figure~\ref{fig:e2} is therefore a power curve: each trace is the probability
+that one check fires as a function of $\delta$, and since a leaked feature and
+a genuine effect of the same size are the same random variable in this design,
+each trace is at once that check's power against a real effect. The 63 of 120
+below is accordingly not a false-positive rate but the permutation test's
+power at these effect sizes. Anything that made it fire less often on leaked
+replicates would make it fire exactly as much less often on genuine ones. With no leakage the permutation test is
 never significant (0/20). At the audited strength ($\delta=2.75$, the MDS
 term's separation) it validates 20/20 replicates and the single-feature screen
 fires on 17/20. Across all leaked
@@ -500,11 +540,14 @@ a screen for near-perfect separators misses.
 \begin{figure}[t]
   \centering
   \includegraphics[width=0.62\linewidth]{e2_sweep.pdf}
-  \caption{E2: fraction of 20 replicates in which the permutation test is
-  significant and in which the single-feature screen fires, with mean CV AUC,
-  as leakage strength grows (synthetic, $n=23$). The vertical line marks the
-  audited leak's strength. Of the 63 leaked replicates the permutation test
-  validates, the screen leaves 16 unflagged (12 at $\delta\le2$).}
+  \caption{E2, as power curves: the fraction of 20 replicates in which the
+  permutation test is significant and in which the single-feature screen
+  fires, with mean CV AUC, as leakage strength grows (synthetic, $n=23$).
+  Because a leaked feature and a genuine effect of size $\delta$ are the same
+  random variable here, each curve is also the check's power against a real
+  effect. The vertical line marks the audited leak's strength. Of the 63
+  leaked replicates the permutation test calls significant, the screen leaves
+  16 unflagged (12 at $\delta\le2$).}
   \label{fig:e2}
 \end{figure}
 
@@ -566,7 +609,15 @@ step:
         separates leakage from signal, because it looks at how features were
         built rather than at their values. Cheap enough to run on every
         pipeline an agent writes or executes, with findings triaged by a
-        human or a second agent.
+        human or a second agent. We take E3 to show only that a minimal
+        check suffices for the leak routes in \emph{this} pipeline. Its
+        recall is scored against our own audit of the same repository, so it
+        is a consistency check and not an independent evaluation: detector
+        and ground truth were written by the same hands from the same code.
+        What we claim transfers is the ordering --- read the
+        feature-construction code before resampling its output --- not the
+        93-line implementation and not a recall figure;
+        \citet{yang2022leakage} is the tool to reach for in practice.
   \item \textbf{Screen single features, but do not trust silence (E2).} A
         near-perfect single-feature separator should halt reporting; the
         absence of one does not clear the model, since moderate leakage
@@ -601,8 +652,14 @@ unevaluated (10 fact cards, no persisted index, no preserved answers). E2 uses
 one leakage model (an additive shift on one feature) and 20 replicates per
 setting, so its fractions are coarse. The E3 check is intraprocedural and
 name-based: it would miss leakage that crosses function boundaries without a
-label-named variable, or that enters upstream in data collection, and its
-precision was measured on this one repository. The three DE contrasts come from
+label-named variable, or that enters upstream in data collection. Both its
+precision and its recall were assessed on this one repository against the
+manual audit we ourselves performed on the same code, which makes that
+evaluation circular by construction; we report it as a feasibility bound, not
+as detector validation. Establishing recall would require repositories with
+independently known leaks, held out from the author of the checker, and a
+comparison against \citet{yang2022leakage} --- neither of which this paper
+provides. The three DE contrasts come from
 differently sized simulations, and the committed artifacts mix two entry
 points' outputs.
 
