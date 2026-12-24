@@ -101,7 +101,7 @@ after building the features --- permuting it one stage earlier lifts the null
 from $0.493$ to $0.901$ and the test stops rejecting, exposing the
 analysis-code leak, while the generator-side route survives that test
 unchanged; (iv) calibrate a single-feature screen, which cannot fire reliably
-on modest-looking leaks; and (v) run a 93-line static label-flow check that
+on modest-looking leaks; and (v) run a 99-line static label-flow check that
 finds both routes the manual audit found. A reviewer then found a third,
 preprocessing route that neither catches. Whether a pipeline is scripted or agent-driven, verification has to
 ask how the features were built and at which stage its own checks resample.
@@ -722,7 +722,7 @@ model we happened to use cannot see it.
 
 \paragraph{E3: A static label-flow check.}
 Data-only checks cannot separate leakage from signal; code can. We wrote a
-93-line intraprocedural taint check over the Python AST: a value is tainted if
+99-line intraprocedural taint check over the Python AST: a value is tainted if
 it reads a label (a name such as \texttt{group}, or a \texttt{["group"]}
 subscript), taint propagates through assignments and loop targets, and a
 finding is any write of a tainted value into a data column or record field.
@@ -739,6 +739,44 @@ into sample identifiers and eight writes into summary tables, which a human
 dismisses in minutes. The check runs in seconds; the manual audit that found
 the same routes required re-deriving every reported number by hand.
 % experiments/results/e3_label_flow.json: files_scanned 16, 13 findings
+
+\paragraph{E6: Scoring the checker on patterns it was not written against.}
+E3's precision and recall as reported above are circular: checker and ground
+truth came from the same hands and the same repository. E6 removes one half of
+that. The checker is imported unmodified; the cases are written from the
+published taxonomy --- the categories \citet{kapoor2023leakage} catalogue and
+the data-flow patterns \citet{yang2022leakage} target --- rather than from
+anything in the audited pipeline, and each case's expected outcome is declared
+before the checker runs. Fourteen cases: nine leaks across four taxonomy
+classes, five legitimate uses of a label (stratified splitting, metric
+computation, group summaries, plotting).
+
+The checker detects 5 of the 9 leaks and flags 1 of the 5 legitimate uses.
+% experiments/results/e6_detector_benchmark.json: TP 5 FN 4 FP 1 TN 4
+We report the categories rather than the ratios, because at this size the
+ratios estimate nothing. What it catches is a label-derived value written into
+a column or record within one function. What it misses is structural: taint
+carried across methods through an instance attribute, preprocessing fitted on
+data outside the task (the class of our own scaler defect, so E5's leak was
+beyond E3's reach by construction), and duplicated rows spanning a split. Its
+one false positive is a descriptive statistic --- a label-derived count written
+into a summary dictionary --- which is the same shape as a leak and not one.
+
+Two of the fourteen contradicted our predictions, and one of those is the
+reason to run an experiment like this at all: a record built inside a call
+argument, \texttt{out.append(\{"feature": enc[g]\})}, is not inspected, because
+the checker only examines dictionary literals on the right-hand side of an
+assignment. We did not know that. The audited repository happens to build its
+records by assignment, so no amount of re-running E3 on it would have revealed
+the gap. We report the blind spot rather than patching it, since the finding
+set above was produced by the checker as it stands.
+
+This is a bound on named pattern classes, not a held-out evaluation: the cases
+are small and synthetic, and their author knew the checker. A real test needs
+repositories neither party has seen, scored against leaks neither party
+planted. We did not run that, and E3 should be read as a cheap first pass
+whose silence means very little --- which is what E6 measures, rather than
+what the circular numbers suggested.
 
 \begin{table}[t]
 \centering
@@ -783,9 +821,13 @@ step:
         recall is scored against our own audit of the same repository, so it
         is a consistency check and not an independent evaluation: detector
         and ground truth were written by the same hands from the same code.
+        Scored instead on classes from the published taxonomy (E6) it finds
+        5 of 9, missing taint carried across methods, preprocessing fitted
+        outside the task, and duplicated rows --- so read a clean report as
+        weak evidence, never as clearance.
         What we claim transfers is the ordering --- read the
         feature-construction code before resampling its output --- not the
-        93-line implementation and not a recall figure;
+        99-line implementation and not a recall figure;
         \citet{yang2022leakage} is the tool to reach for in practice.
   \item \textbf{Permute at the top of the pipeline, not at the model (E4).}
         A permutation test is only as wide as the code it re-runs. Permuting
@@ -848,7 +890,11 @@ label-named variable, or that enters upstream in data collection. Both its
 precision and its recall were assessed on this one repository against the
 manual audit we ourselves performed on the same code, which makes that
 evaluation circular by construction; we report it as a feasibility bound, not
-as detector validation. Establishing recall would require repositories with
+as detector validation. E6 removes one half of the circularity by scoring the
+same checker on cases drawn from the published taxonomy, where it detects 5 of
+9 leaks and flags 1 of 5 legitimate label uses, and where it turned out to
+miss a pattern we did not know it missed. The other half remains: the cases
+are synthetic and their author knew the checker. Establishing recall would require repositories with
 independently known leaks, held out from the author of the checker, and a
 comparison against \citet{yang2022leakage} --- neither of which this paper
 provides. The three DE contrasts come from

@@ -4,8 +4,14 @@ Intraprocedural taint analysis over the Python AST. A value is tainted if it
 reads a label: a name in LABEL_NAMES, or a subscript/attribute whose key is a
 label column (e.g. df["group"], df.group). Taint propagates through assignment
 and for-loop targets. A finding is a write of a tainted value into a data column
-or record field (df["x"] = ..., row["x"] = ..., {"x": ...}) whose key is not
-itself a label column. Findings are printed for manual classification.
+or record field (df["x"] = ..., row["x"] = ...) whose key is not itself a
+label column, or into a dict literal ON THE RIGHT-HAND SIDE OF AN ASSIGNMENT
+({"x": ...}). A dict literal built inside a call argument, as in
+out.append({"x": enc[g]}), is NOT inspected -- E6 found this blind spot by
+testing the checker on patterns it was not written against, and it is reported
+rather than patched, because the committed finding set in this paper's results
+was produced by the checker as it stands. Findings are printed for manual
+classification.
 
 Run from the pipeline repository root:  python ../paper/agenticls/experiments/e3_label_flow.py
 """

@@ -276,6 +276,32 @@ check("the index states both repository prefixes",
       "calabrian-longevity-agent/}" in tex and "paper/agenticls/}" in tex)
 check("paper no longer promises supplementary material", "supplementary" not in tex.lower())
 
+# ------------------------------------------------------- E6 detector benchmark
+e6 = json.loads((res / "e6_detector_benchmark.json").read_text())
+check("e6 result file records an environment",
+      isinstance(e6.get("environment"), dict) and "packages" in e6["environment"])
+c6 = e6["counts"]
+n_leak = c6["true_positive"] + c6["false_negative"]
+n_ok = c6["false_positive"] + c6["true_negative"]
+check(f"E6 detects {c6['true_positive']} of {n_leak} leaks, as stated",
+      f"{c6['true_positive']} of {n_leak}" in tex or
+      f"{c6['true_positive']} of the {n_leak}" in tex, f"{c6['true_positive']}/{n_leak}")
+check(f"E6 flags {c6['false_positive']} of {n_ok} legitimate uses, as stated",
+      f"{c6['false_positive']} of {n_ok}" in tex, f"{c6['false_positive']}/{n_ok}")
+check("E6 case total stated as fourteen", n_leak + n_ok == 14 and "ourteen cases" in tex)
+check("E6 records the residual circularity", "author knew the checker" in e6["circularity"])
+check("paper admits the remaining circularity",
+      "author knew the checker" in tex)
+check("E6 found the call-argument blind spot",
+      not next(r for r in e6["cases"] if r["case"] == "loop_into_record")["detected"])
+check("paper reports the call-argument blind spot", 'out.append(' in tex)
+check("E6 misses the preprocessing class, i.e. E5's own leak",
+      not next(r for r in e6["cases"] if r["case"] == "preprocessing_on_full_data")["detected"])
+check("E3's docstring no longer overclaims dict coverage",
+      "NOT inspected" in (PAPER / "experiments" / "e3_label_flow.py").read_text(encoding="utf-8"))
+n_lines = len((PAPER / "experiments" / "e3_label_flow.py").read_text(encoding="utf-8").splitlines())
+check(f"E3 is {n_lines} lines, as stated in the paper", f"{n_lines}-line" in tex, f"{n_lines}")
+
 print()
 print(f"{'ALL CHECKS PASS' if not fails else str(len(fails)) + ' CHECK(S) FAILED'}")
 for f in fails:
