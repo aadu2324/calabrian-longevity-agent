@@ -325,6 +325,32 @@ check("E2: no per-delta count moves by more than one, as stated",
       per_delta_shift <= 1, f"max shift {per_delta_shift}")
 check("paper reports the B=1000 control", "B=1000" in tex or "B{=}1000" in tex)
 
+# --------------------------------------------- arXiv metadata must not drift
+meta_path = PAPER / "arxiv-metadata.txt"
+meta = meta_path.read_text(encoding="utf-8")
+meta_flat = re.sub(r"\s+", " ", meta)
+n_tab = tex_raw.count("\\begin{table}")
+n_fig = tex_raw.count("\\begin{figure}")
+check(f"metadata states {n_fig} figures, matching main.tex",
+      f"{n_fig} figures" in meta, f"{n_fig}")
+check(f"metadata states {n_tab} tables, matching main.tex",
+      f"{n_tab} tables" in meta, f"{n_tab}")
+m_abs = re.search(r"ABSTRACT  \((\d+) characters[^\n]*\n=+\n\n(.*?)\n\n=+", meta, re.S)
+check("metadata abstract block is present and parseable", m_abs is not None)
+if m_abs:
+    stated, body = int(m_abs.group(1)), " ".join(m_abs.group(2).split())
+    check(f"metadata abstract is {len(body)} chars, as stated", len(body) == stated,
+          f"stated {stated}, actual {len(body)}")
+    check("metadata abstract is within arXiv's 1920-character limit", len(body) <= 1920,
+          str(len(body)))
+    check("metadata abstract has no split hyphenation from line wrapping",
+          "cross- validated" not in body and "multi- omics" not in body)
+    tex_abs = " ".join(re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", tex_raw, re.S)
+                       .group(1).split())
+    for frag in ("99-line", "0.901", "modest-looking leaks"):
+        check(f"abstract and metadata agree on '{frag}'",
+              (frag in tex_abs) == (frag in body), frag)
+
 print()
 print(f"{'ALL CHECKS PASS' if not fails else str(len(fails)) + ' CHECK(S) FAILED'}")
 for f in fails:
