@@ -351,6 +351,41 @@ if m_abs:
         check(f"abstract and metadata agree on '{frag}'",
               (frag in tex_abs) == (frag in body), frag)
 
+# ------------------------------- code availability must name the public repo
+# The paper argues that a leak of this kind is only visible by reading the
+# code, so "available on request" would undercut its own thesis. These checks
+# hold the named build to the public URL, and hold the anonymous build to not
+# leaking it. Deliberately offline: the verifier must not depend on network.
+front = (PAPER / "arxiv_front.tex").read_text(encoding="utf-8")
+front_flat = re.sub(r"\s+", " ", front)
+REPO_URL = "https://github.com/aadu2324/calabrian-longevity-agent"
+check("arXiv front matter publishes the repository URL", REPO_URL in front_flat)
+check("arXiv front matter no longer defers to the corresponding author",
+      "corresponding author on request" not in front_flat)
+check("arXiv front matter points at the history-rewrite record",
+      "HISTORY-REWRITE.md" in front_flat)
+check("arXiv metadata comments carry the same repository URL", REPO_URL in meta_flat)
+rewrite_doc = PAPER.parents[1] / "HISTORY-REWRITE.md"
+check("the cited history-rewrite record exists in this working tree",
+      rewrite_doc.exists(), str(rewrite_doc))
+if rewrite_doc.exists():
+    rw = rewrite_doc.read_text(encoding="utf-8")
+    # Every git_commit recorded in a result file must appear in the mapping
+    # table, or a reader checking provenance hits an identifier that resolves
+    # to nothing with no explanation.
+    # git_commit lives under "environment", not at the top level. Reading the
+    # wrong path yields an empty set and an assertion that can never fail, so
+    # the count is asserted too.
+    recorded = sorted({json.loads(p.read_text()).get("environment", {}).get("git_commit")
+                       for p in res.glob("*.json")} - {None})
+    check("result files record a provenance commit at all", len(recorded) >= 5,
+          f"{len(recorded)} distinct")
+    missing = [c for c in recorded if c not in rw]
+    check("every recorded git_commit is mapped in HISTORY-REWRITE.md",
+          not missing, ", ".join(c[:10] for c in missing))
+check("the anonymous build still withholds the repository",
+      "withheld here for anonymity" in tex_raw)
+
 print()
 print(f"{'ALL CHECKS PASS' if not fails else str(len(fails)) + ' CHECK(S) FAILED'}")
 for f in fails:
