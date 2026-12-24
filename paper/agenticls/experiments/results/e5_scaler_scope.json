@@ -1,0 +1,146 @@
+{
+  "experiment": "E5: scaler scope and fold placement",
+  "n_task_samples": 23,
+  "class_balance": {
+    "young": 12,
+    "centenarian": 11
+  },
+  "n_rows_seen_by_published_scaler": 36,
+  "n_rows_outside_the_task": 13,
+  "feature_displacement_36row_vs_23row": {
+    "ILS": {
+      "max_abs": 0.19497580750816185,
+      "mean_abs": 0.05420883861765273,
+      "range_36row": [
+        0.13194260840344546,
+        0.7679811782876715
+      ],
+      "range_23row": [
+        0.1025878928376931,
+        0.8192449568142707
+      ]
+    },
+    "ils_diversity": {
+      "max_abs": 0.1464679386474259,
+      "mean_abs": 0.09333039072422024,
+      "range_36row": [
+        0.0,
+        0.8535320613525741
+      ],
+      "range_23row": [
+        0.0,
+        1.0
+      ]
+    },
+    "ils_taxa": {
+      "max_abs": 0.0,
+      "mean_abs": 0.0,
+      "range_36row": [
+        0.0,
+        1.0
+      ],
+      "range_23row": [
+        0.0,
+        1.0
+      ]
+    },
+    "ils_mds": {
+      "max_abs": 0.5118857937048764,
+      "mean_abs": 0.10927215389623982,
+      "range_36row": [
+        0.0,
+        0.9999999999999998
+      ],
+      "range_23row": [
+        0.0,
+        0.9999999999999998
+      ]
+    }
+  },
+  "protocols": {
+    "full (as published)": {
+      "A_as_published_36row_scaling": 1.0,
+      "B_task_rows_only_23row_scaling": 1.0,
+      "C_scaler_inside_the_fold": 1.0,
+      "scope_effect_B_minus_A": 0.0,
+      "fold_effect_C_minus_A": 0.0,
+      "conclusion_changed": false,
+      "scale_sensitive::logistic regression": {
+        "A_as_published_36row_scaling": 1.0,
+        "B_task_rows_only_23row_scaling": 1.0,
+        "C_scaler_inside_the_fold": 1.0,
+        "scope_effect_B_minus_A": 0.0,
+        "fold_effect_C_minus_A": 0.0
+      },
+      "scale_sensitive::k-NN (k=5)": {
+        "A_as_published_36row_scaling": 1.0,
+        "B_task_rows_only_23row_scaling": 1.0,
+        "C_scaler_inside_the_fold": 1.0,
+        "scope_effect_B_minus_A": 0.0,
+        "fold_effect_C_minus_A": 0.0
+      }
+    },
+    "drop label lookup (MDS, ILS)": {
+      "A_as_published_36row_scaling": 1.0,
+      "B_task_rows_only_23row_scaling": 1.0,
+      "C_scaler_inside_the_fold": 1.0,
+      "scope_effect_B_minus_A": 0.0,
+      "fold_effect_C_minus_A": 0.0,
+      "conclusion_changed": false,
+      "scale_sensitive::logistic regression": {
+        "A_as_published_36row_scaling": 1.0,
+        "B_task_rows_only_23row_scaling": 1.0,
+        "C_scaler_inside_the_fold": 1.0,
+        "scope_effect_B_minus_A": 0.0,
+        "fold_effect_C_minus_A": 0.0
+      },
+      "scale_sensitive::k-NN (k=5)": {
+        "A_as_published_36row_scaling": 1.0,
+        "B_task_rows_only_23row_scaling": 1.0,
+        "C_scaler_inside_the_fold": 0.9962121212121212,
+        "scope_effect_B_minus_A": 0.0,
+        "fold_effect_C_minus_A": -0.0037878787878787845
+      }
+    },
+    "diversity only": {
+      "A_as_published_36row_scaling": 0.4696969696969697,
+      "B_task_rows_only_23row_scaling": 0.4696969696969697,
+      "C_scaler_inside_the_fold": 0.4696969696969697,
+      "scope_effect_B_minus_A": 0.0,
+      "fold_effect_C_minus_A": 0.0,
+      "conclusion_changed": false,
+      "scale_sensitive::logistic regression": {
+        "A_as_published_36row_scaling": 0.34090909090909094,
+        "B_task_rows_only_23row_scaling": 0.3257575757575758,
+        "C_scaler_inside_the_fold": 0.3106060606060606,
+        "scope_effect_B_minus_A": -0.015151515151515138,
+        "fold_effect_C_minus_A": -0.03030303030303033
+      },
+      "scale_sensitive::k-NN (k=5)": {
+        "A_as_published_36row_scaling": 0.5340909090909092,
+        "B_task_rows_only_23row_scaling": 0.5340909090909092,
+        "C_scaler_inside_the_fold": 0.5340909090909092,
+        "scope_effect_B_minus_A": 0.0,
+        "fold_effect_C_minus_A": 0.0
+      }
+    }
+  },
+  "environment": {
+    "recorded_at_utc": "2026-12-24T00:35:28+00:00",
+    "python": "3.12.7",
+    "python_implementation": "CPython",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "packages": {
+      "numpy": "1.26.4",
+      "pandas": "2.2.3",
+      "scipy": "1.16.0",
+      "scikit-learn": "1.8.0",
+      "statsmodels": "0.14.6",
+      "shap": "0.51.0",
+      "joblib": "1.4.2",
+      "xgboost": "3.1.2"
+    },
+    "git_commit": "af49af5de56b0d5041ce54bdf610d5b9f3d95392",
+    "git_dirty": true
+  }
+}

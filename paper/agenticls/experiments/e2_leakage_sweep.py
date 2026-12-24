@@ -9,6 +9,7 @@ is the point. For each delta we run R replicates and record:
   - whether a single-feature screen (max single-feature AUC >= 0.95) fires.
 """
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -21,10 +22,19 @@ from sklearn.model_selection import StratifiedKFold, cross_val_predict
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _env import capture_environment  # noqa: E402
 
-OUT = Path(__file__).parent / "results" / "e2_leakage_sweep.json"
+# Resolution is overridable so a higher-resolution run can be produced without
+# overwriting the committed artifact the paper's table cites. The suffix must
+# cover EVERY overridable parameter: keying it on n_perm alone let a run with
+# only E2_REPLICATES changed write to the default path and clobber that file.
+N_PERM_ENV = int(os.environ.get("E2_N_PERM", "100"))
+REPLICATES_ENV = int(os.environ.get("E2_REPLICATES", "20"))
+_parts = ([] if N_PERM_ENV == 100 else [f"b{N_PERM_ENV}"]) + \
+         ([] if REPLICATES_ENV == 20 else [f"r{REPLICATES_ENV}"])
+_suffix = ("_" + "_".join(_parts)) if _parts else ""
+OUT = Path(__file__).parent / "results" / f"e2_leakage_sweep{_suffix}.json"
 DELTAS = [0.0, 0.5, 1.0, 1.5, 2.0, 2.75, 4.0]
-REPLICATES = 20
-N_PERM = 100
+REPLICATES = REPLICATES_ENV
+N_PERM = N_PERM_ENV
 N_NOISE = 5
 SCREEN_THRESHOLD = 0.95
 ALPHA = 0.05

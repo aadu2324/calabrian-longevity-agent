@@ -322,9 +322,10 @@ Empirical one-sided $p$         & 0.0099            & \texttt{robustness\_summar
 entirely target leakage (Section~\ref{sec:leakage}). Each diagnostic computes
 what it claims to compute, but all three permute or resample \emph{after} the
 features are built, which is the wrong scope for a leak introduced while
-building them (E4). The min--max scaling is additionally fitted outside the
-cross-validation folds (Section~\ref{sec:leakage}), so these numbers are not a
-clean evaluation either.}
+building them (E4). The min--max scaling is additionally fitted
+outside the cross-validation folds and across samples the task never uses
+(Section~\ref{sec:leakage}); E5 shows this moves none of these numbers,
+because the tree model is invariant to it.}
 \label{tab:robustness}
 \end{table}
 
@@ -448,11 +449,25 @@ moves $z_{\mathrm{MDS}}$ by up to $0.512$ and the ILS by up to $0.195$ per
 sample.
 % measured: max|delta| ILS 0.194976, z_MDS 0.511886, z_div 0.146468, z_taxa 0.0
 This is preprocessing leakage rather than target leakage, and it is the class
-\citet{yang2022leakage} detect and \citet{kapoor2023leakage} catalogue. It
-changes no conclusion here --- the AUC is 1.000 either way, because the label
-lookup already separates the classes --- but it means Table~\ref{tab:robustness}
-is not a clean evaluation, and we report it because our own manual audit
-missed it. E3 cannot find it: the written value carries no label-named taint,
+\citet{yang2022leakage} detect and \citet{kapoor2023leakage} catalogue.
+
+It moves no reported number, and the reason is worth stating precisely,
+because our first instinct was to assume that a per-sample displacement of
+$0.512$ must reach the metric. It does not. E5
+(Section~\ref{sec:experiments}) recomputes every AUC under three protocols ---
+as published, scaled on the task rows only, and scaled inside each training
+fold --- and all three agree to four decimal places on all three feature
+subsets, including the one with no label-derived feature. A gradient-boosted
+tree splits on per-feature thresholds, so it is invariant to any monotone
+rescaling of a single feature, and min--max scaling is exactly that. The
+defect is therefore latent rather than active: swap in a model that reads
+distances or coefficients and it becomes visible, with logistic regression on
+the diversity-only subset moving from $0.341$ as published to $0.326$ when the
+scaler sees only the task's rows and $0.311$ when it is fitted inside the
+fold. We report it because our own manual audit missed it, and because a
+latent defect of this kind survives every check in this paper: it is invisible
+to the diagnostics, invisible to E3, and invisible to the metric itself until
+someone changes the model. E3 cannot find it: the written value carries no label-named taint,
 so the checker is blind to this class by construction, and the ground truth
 E3 is scored against is therefore incomplete as well as circular
 (Section~\ref{sec:lessons}).
@@ -680,6 +695,28 @@ more finely than they support.
   the text for Wilson intervals.}
   \label{fig:e2}
 \end{figure}
+
+\paragraph{E5: Does the misplaced scaler matter?}
+The scaler route (Section~\ref{sec:leakage}) is a textbook defect, so we
+measured what it costs rather than assuming. E5 recomputes every AUC under
+three protocols: (A) as published, the scaler fitted on all 36 samples before
+the 13 out-of-task rows are dropped; (B) fitted on the 23 task rows only,
+isolating the \emph{scope} error; and (C) fitted inside each training fold via
+a scikit-learn pipeline, isolating the \emph{fold} error. The features differ
+substantially between A and B --- up to $0.512$ per sample on
+$z_{\mathrm{MDS}}$ and $0.195$ on the ILS --- and yet A, B and C give
+identical AUCs to four decimal places on all three subsets ($1.000$, $1.000$,
+$0.470$).
+% experiments/results/e5_scaler_scope.json
+The explanation is a property of the model: a gradient-boosted tree splits on
+per-feature thresholds and is therefore invariant to monotone rescaling of any
+single feature. Re-running E5 with scale-sensitive models confirms the defect
+is real but latent --- logistic regression on the diversity-only subset gives
+$0.341$, $0.326$ and $0.311$ under A, B and C, and $5$-nearest-neighbours
+drops from $1.000$ to $0.996$ once the scaler moves inside the fold. The
+practical lesson is uncomfortable: the one leak our manual audit missed is
+also the one that no number in this paper would have revealed, because the
+model we happened to use cannot see it.
 
 \paragraph{E3: A static label-flow check.}
 Data-only checks cannot separate leakage from signal; code can. We wrote a

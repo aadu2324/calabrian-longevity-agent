@@ -218,6 +218,48 @@ check(f"E3 scanned total {n_src + n_run} equals files_scanned {e3['files_scanned
 
 check("Rampelli attribution now carries a citation", "rampelli2015" in cited)
 
+# ------------------------------------------------------------- E5 scaler scope
+e5 = json.loads((res / "e5_scaler_scope.json").read_text())
+check("e5 result file records an environment",
+      isinstance(e5.get("environment"), dict) and "packages" in e5["environment"])
+check("E5 precondition: scaler saw 36 rows, 13 outside the task",
+      e5["n_rows_seen_by_published_scaler"] == 36 and e5["n_rows_outside_the_task"] == 13)
+
+disp = e5["feature_displacement_36row_vs_23row"]
+for col, claim in (("ils_mds", "0.512"), ("ILS", "0.195")):
+    v = disp[col]["max_abs"]
+    check(f"E5 displacement {col} max|d|={v:.3f} stated as {claim}",
+          f"{v:.3f}" == claim and claim in tex, f"{v:.6f}")
+check("E5: the taxon term is unaffected by the scaler frame",
+      disp["ils_taxa"]["max_abs"] == 0.0)
+
+# The headline E5 claim: all three protocols agree to 4 dp on every subset.
+for name, r in e5["protocols"].items():
+    a, b, c = (r["A_as_published_36row_scaling"], r["B_task_rows_only_23row_scaling"],
+               r["C_scaler_inside_the_fold"])
+    check(f"E5 tree model: A=B=C to 4 dp on '{name}'",
+          round(a, 4) == round(b, 4) == round(c, 4), f"{a:.4f}/{b:.4f}/{c:.4f}")
+    check(f"E5 '{name}' reports no changed conclusion", r["conclusion_changed"] is False)
+check("E5 agrees with E1 on the unleaked subset",
+      round(e5["protocols"]["diversity only"]["A_as_published_36row_scaling"], 4)
+      == round(e1["diversity only"]["cv_auc"], 4))
+
+# The scale-sensitive counter-demonstration, which is what makes the defect real
+lr = e5["protocols"]["diversity only"]["scale_sensitive::logistic regression"]
+for key, claim in (("A_as_published_36row_scaling", "0.341"),
+                   ("B_task_rows_only_23row_scaling", "0.326"),
+                   ("C_scaler_inside_the_fold", "0.311")):
+    check(f"E5 logistic regression {key[0]}={claim} stated in text",
+          f"{lr[key]:.3f}" == claim and claim in tex, f"{lr[key]:.4f}")
+knn = e5["protocols"]["drop label lookup (MDS, ILS)"]["scale_sensitive::k-NN (k=5)"]
+check("E5 k-NN drops once the scaler moves inside the fold",
+      knn["C_scaler_inside_the_fold"] < knn["A_as_published_36row_scaling"],
+      f"{knn['A_as_published_36row_scaling']:.4f} -> {knn['C_scaler_inside_the_fold']:.4f}")
+check("paper states the scaler moves no reported number",
+      "It moves no reported number" in tex)
+check("paper no longer calls Table 1 an unclean evaluation",
+      "not a clean evaluation" not in tex)
+
 print()
 print(f"{'ALL CHECKS PASS' if not fails else str(len(fails)) + ' CHECK(S) FAILED'}")
 for f in fails:
