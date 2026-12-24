@@ -673,12 +673,20 @@ aggregate these into a single rate: a count pooled over $\delta$ is a statement
 about the grid we chose and its uniform weighting, not about leakage, and a
 different grid would give a different number.
 % per-delta screen fires: 0,0,0,4,8,17,19 of 20; mean max single AUC 0.686..0.996
-We also note two resolution limits we did not remove: 20 replicates give a
-binomial standard error near $0.11$ at a rate of $0.5$, and $B=100$ puts the
-attainable $p$ values on a grid of $k/101$, so a replicate whose true $p$ sits
-at $\alpha$ is called significant about half the time. The intervals above are
-the honest width of these estimates; the per-cell readings should not be read
-more finely than they support.
+Two resolution limits are worth separating, because only one of them binds.
+$B=100$ puts the attainable $p$ values on a grid of $k/101$, which is coarse
+near $\alpha$; 20 replicates give a binomial standard error near $0.11$ at a
+rate of $0.5$. We re-ran the entire sweep at $B=1000$ to find out which
+matters. The verdict changes in 3 of 140 replicates, at
+$\delta\in\{0.5,1,2\}$, and no per-$\delta$ count moves by more than one.
+% experiments/results/e2_leakage_sweep_b1000.json
+The screen curve does not move at all, and cannot: all 140 CV AUCs and all 140
+single-feature maxima are bit-identical between the two runs, because the
+design draws the data before any permutation. The permutation grid was
+therefore never the limiting factor here --- the replicate count is, and the
+Wilson intervals above are its honest width. We report the $B=100$ run as the
+primary artifact and the $B=1000$ run alongside it rather than silently
+upgrading, since the two agree.
 % experiments/results/e2_leakage_sweep.json: summary and joint
 % perm_sig by delta: 0,1,4,6,12,20,20 (sum over delta>0 = 63)
 % perm_sig_screen_silent: 0,1,4,2,5,3,1 (sum = 16)

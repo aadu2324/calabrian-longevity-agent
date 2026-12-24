@@ -302,6 +302,29 @@ check("E3's docstring no longer overclaims dict coverage",
 n_lines = len((PAPER / "experiments" / "e3_label_flow.py").read_text(encoding="utf-8").splitlines())
 check(f"E3 is {n_lines} lines, as stated in the paper", f"{n_lines}-line" in tex, f"{n_lines}")
 
+# ------------------------------------------- E2 at B=1000: resolution control
+e2k = json.loads((res / "e2_leakage_sweep_b1000.json").read_text())
+check("E2 B=1000 run has 1000 permutations and the same 20 replicates",
+      e2k["config"]["n_perm"] == 1000 and e2k["config"]["replicates"] == 20)
+idx = lambda d: {(dd, i): r for dd in d["config"]["deltas"]
+                 for i, r in enumerate([x for x in d["replicates"] if x["delta"] == dd])}
+A, Bk = idx(e2), idx(e2k)
+check("E2: all CV AUCs bit-identical across B=100 and B=1000",
+      all(A[k]["cv_auc"] == Bk[k]["cv_auc"] for k in A), f"{len(A)} replicates")
+check("E2: all single-feature maxima bit-identical across the two runs",
+      all(A[k]["max_single_auc"] == Bk[k]["max_single_auc"] for k in A))
+alpha = e2["config"]["alpha"]
+flips = [k for k in A if (A[k]["perm_p"] <= alpha) != (Bk[k]["perm_p"] <= alpha)]
+check(f"E2: {len(flips)} of {len(A)} verdicts flip at B=1000, as stated",
+      f"{len(flips)} of {len(A)}" in tex, f"{len(flips)}/{len(A)}")
+per_delta_shift = max(
+    abs(sum(1 for r in e2["replicates"] if r["delta"] == d and r["perm_p"] <= alpha)
+        - sum(1 for r in e2k["replicates"] if r["delta"] == d and r["perm_p"] <= alpha))
+    for d in e2["config"]["deltas"])
+check("E2: no per-delta count moves by more than one, as stated",
+      per_delta_shift <= 1, f"max shift {per_delta_shift}")
+check("paper reports the B=1000 control", "B=1000" in tex or "B{=}1000" in tex)
+
 print()
 print(f"{'ALL CHECKS PASS' if not fails else str(len(fails)) + ' CHECK(S) FAILED'}")
 for f in fails:
