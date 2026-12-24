@@ -260,6 +260,22 @@ check("paper states the scaler moves no reported number",
 check("paper no longer calls Table 1 an unclean evaluation",
       "not a clean evaluation" not in tex)
 
+# -------------------------------------------- artifact index paths must exist
+# The appendix states that every path resolves from the repository root. A
+# paper arguing that reviewers must read the code cannot ship an index that
+# points nowhere, so each entry is checked against the working tree.
+repo_root = PAPER.parents[1]
+idx_tex = tex_raw.split("label{app:artifacts}")[1].split("end{tabular}")[0]
+idx_paths = [m.replace("\\_", "_") for m in re.findall(r"\\texttt\{([^}]+)\}", idx_tex)
+             if "/" in m and not m.endswith("/")]
+check(f"artifact index lists {len(idx_paths)} paths", len(idx_paths) >= 20, str(len(idx_paths)))
+absent = [q for q in idx_paths if not (repo_root / q).exists()]
+check("every path in the artifact index exists in the repository",
+      not absent, "missing: " + ", ".join(absent) if absent else "all present")
+check("the index states both repository prefixes",
+      "calabrian-longevity-agent/}" in tex and "paper/agenticls/}" in tex)
+check("paper no longer promises supplementary material", "supplementary" not in tex.lower())
+
 print()
 print(f"{'ALL CHECKS PASS' if not fails else str(len(fails)) + ' CHECK(S) FAILED'}")
 for f in fails:

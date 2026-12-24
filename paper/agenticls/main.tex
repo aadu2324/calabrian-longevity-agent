@@ -524,8 +524,10 @@ actually hold fixed?''
 \label{sec:experiments}
 % ===========================================================================
 
-Scripts and JSON outputs for all experiments are provided as supplementary
-material; every number below is read from those files.
+Each experiment is a single script that writes one JSON file; both are listed
+in Appendix~\ref{app:artifacts}. Every number below is read from those files
+rather than transcribed, and a checker in the repository re-derives each one
+from them.
 
 \paragraph{E0: Re-execution.}
 Calling the pipeline's own, unmodified \texttt{train\_longevity\_classifier} on
@@ -902,7 +904,11 @@ leakage check.
 \label{app:artifacts}
 % ===========================================================================
 
-Paths are relative to the repository root.
+Paths are relative to the repository root. The audited pipeline and its data
+sit under \texttt{calabrian-longevity-agent/}; the audit's own scripts and
+results sit under \texttt{paper/agenticls/}. Both prefixes are given in full
+below, so every path here resolves as written. Each experiment script writes
+one JSON file of the same stem into its \texttt{results/} subdirectory.
 
 \begin{center}
 \scriptsize
@@ -910,21 +916,30 @@ Paths are relative to the repository root.
 \toprule
 \textbf{File} & \textbf{Supplies} \\
 \midrule
-\texttt{data/raw/transcriptomics/synthetic\_expression\_matrix.csv} & Simulated expression, $120\times45$ \\
-\texttt{data/processed/transcriptomics/DE\_centenarian\_vs\_young.csv} & 55 DEGs (27 up, 28 down) \\
-\texttt{data/processed/transcriptomics/DE\_centenarian\_vs\_septua.csv} & 0 DEGs; 320 genes tested \\
-\texttt{data/processed/transcriptomics/DE\_septuagenarian\_vs\_young.csv} & 0 DEGs; 320 genes tested \\
-\texttt{data/processed/transcriptomics/expression\_normalized.csv} & $320\times27$ matrix (earlier run) \\
-\texttt{data/raw/microbiome/Rampelli2015\_proxy.csv} & Proxy microbiome, 36 samples, 10 taxa \\
-\texttt{data/processed/microbiome/microbiome\_processed.csv} & Shannon, richness, groups 11/13/12 \\
-\texttt{outputs/results/robustness\_summary.json} & $n=23$, 6 features, AUC summaries \\
-\texttt{outputs/results/repeated\_cv\_auc.csv} & 20 repeated-CV AUCs \\
-\texttt{outputs/results/holdout\_auc.csv} & 50 holdout AUCs \\
-\texttt{outputs/results/permutation\_auc.csv} & 100 permutation AUCs \\
-\texttt{outputs/results/feature\_importances.csv} & Impurity importances \\
-\texttt{outputs/results/shap\_values.csv} & Per-sample SHAP, 23 rows \\
-\texttt{src/analysis/microbiome\_analysis.py} & ILS construction, label-derived MDS term \\
-\texttt{src/rag/build\_knowledge\_base.py} & 10 fact cards \\
+\texttt{calabrian-longevity-agent/data/raw/transcriptomics/synthetic\_expression\_matrix.csv} & Simulated expression, $120\times45$ \\
+\texttt{calabrian-longevity-agent/data/processed/transcriptomics/DE\_centenarian\_vs\_young.csv} & 55 DEGs (27 up, 28 down) \\
+\texttt{calabrian-longevity-agent/data/processed/transcriptomics/DE\_centenarian\_vs\_septua.csv} & 0 DEGs; 320 genes tested \\
+\texttt{calabrian-longevity-agent/data/processed/transcriptomics/DE\_septuagenarian\_vs\_young.csv} & 0 DEGs; 320 genes tested \\
+\texttt{calabrian-longevity-agent/data/processed/transcriptomics/expression\_normalized.csv} & $320\times27$ matrix (earlier run) \\
+\texttt{calabrian-longevity-agent/data/raw/microbiome/Rampelli2015\_proxy.csv} & Proxy microbiome, 36 samples, 10 taxa \\
+\texttt{calabrian-longevity-agent/data/processed/microbiome/microbiome\_processed.csv} & Shannon, richness, groups 11/13/12 \\
+\texttt{calabrian-longevity-agent/outputs/results/robustness\_summary.json} & $n=23$, 6 features, AUC summaries \\
+\texttt{calabrian-longevity-agent/outputs/results/repeated\_cv\_auc.csv} & 20 repeated-CV AUCs \\
+\texttt{calabrian-longevity-agent/outputs/results/holdout\_auc.csv} & 50 holdout AUCs \\
+\texttt{calabrian-longevity-agent/outputs/results/permutation\_auc.csv} & 100 permutation AUCs \\
+\texttt{calabrian-longevity-agent/outputs/results/feature\_importances.csv} & Impurity importances \\
+\texttt{calabrian-longevity-agent/outputs/results/shap\_values.csv} & Per-sample SHAP, 23 rows \\
+\texttt{calabrian-longevity-agent/src/analysis/microbiome\_analysis.py} & ILS construction, label-derived MDS term \\
+\texttt{calabrian-longevity-agent/src/rag/build\_knowledge\_base.py} & 10 fact cards \\
+\midrule
+\texttt{paper/agenticls/experiments/e0\_reexecute.py} & E0: re-execution and artifact diffs \\
+\texttt{paper/agenticls/experiments/e1\_ablation.py} & E1: feature-subset ablation \\
+\texttt{paper/agenticls/experiments/e2\_leakage\_sweep.py} & E2: leakage-strength sweep \\
+\texttt{paper/agenticls/experiments/e3\_label\_flow.py} & E3: static label-flow check \\
+\texttt{paper/agenticls/experiments/e4\_pipeline\_permutation.py} & E4: permutation at two scopes \\
+\texttt{paper/agenticls/experiments/e5\_scaler\_scope.py} & E5: scaler scope and fold placement \\
+\texttt{paper/agenticls/experiments/\_env.py} & Environment capture, recorded in every result \\
+\texttt{paper/agenticls/verify\_paper.py} & Re-derives every number and citation in this paper \\
 \bottomrule
 \end{tabular}
 \end{center}
