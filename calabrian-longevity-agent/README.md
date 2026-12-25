@@ -1,11 +1,30 @@
 # Calabrian Longevity Agent (CLA)
 
-A privacy-preserving, on-device longevity research pipeline for ACM BCB 2026 poster submission.
+> **Corrections.** This file documents the pipeline as it was built, and is kept
+> that way deliberately: the paper's argument is that this kind of defect is
+> visible only by reading what was actually there. Three of its statements do
+> not hold, and are corrected inline below and in full in [the repository
+> README](../README.md) and the paper.
+>
+> 1. **The data attributions below are withdrawn.** No GSE81089 file is in this
+>    repository and the committed matrix has synthetic sample identifiers, not
+>    GSM accessions. Every reported number came from seeded generators here. No
+>    human data was used.
+> 2. **The classifier AUC is a target-leakage artifact, not a result.** Two of
+>    the six features are computed from the group label.
+> 3. **The poster abstract was accepted but never presented**, and does not
+>    appear in the ACM BCB 2026 proceedings.
+
+A privacy-preserving, on-device longevity research pipeline. Written for an
+ACM BCB 2026 poster submission; see correction 3 above for what became of it.
 
 ## Project Overview
 CLA integrates:
-- Centenarian PBMC transcriptomics (GEO GSE81089)
-- Italian gut microbiome profiles (Rampelli et al. 2015 proxy-compatible pipeline)
+- Transcriptomics from a seeded synthetic generator in this repository
+  (originally, and wrongly, attributed to centenarian PBMC data in GEO
+  GSE81089 -- see correction 1)
+- Gut microbiome profiles from a seeded proxy generator in this repository
+  (originally attributed to Rampelli et al. 2015 -- see correction 1)
 - Mediterranean Diet Score (MDS synthetic cohort)
 - Local RAG knowledge base (PubMed + KEGG + curated fact cards)
 - On-device LLM reasoning through Ollama (llama3.2:1b or phi4-mini)
@@ -68,12 +87,17 @@ The pipeline generates seven publication-quality figures in both PNG and PDF (30
 - `outputs/figures/`: all figures (PNG + PDF)
 - `outputs/tables/`: pathway enrichment, gene profile, diet-microbiome correlations
 - `outputs/results/`: ILS, ROC vectors, SHAP values, agent demo CSV
-- `outputs/abstract/`: ACM BCB-ready abstract (`abstract.tex`, `abstract.pdf`)
+- `outputs/abstract/`: submission figures. The abstract sources themselves
+  (`abstract.tex`, `abstract.pdf`) are not in this repository: they carried
+  co-author contact details and were removed from the history before release
+  (see `HISTORY-REWRITE.md`).
 - `outputs/poster/`: A0 poster PDF
 
 ## Validation Targets
 - DEG count (centenarian vs young): >50
-- ILS classifier AUC: >0.75
+- ILS classifier AUC: >0.75 -- **met, but meaningless.** The run reaches 1.000
+  because two features are computed from the group label; this target measures
+  leakage, not discrimination (correction 2).
 - Kruskal-Wallis p-value: <0.05
 - RAG docs indexed: >100
 - Figures: 7 (each as PNG + PDF)
