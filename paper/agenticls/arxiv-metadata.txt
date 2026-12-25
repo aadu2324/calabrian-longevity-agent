@@ -1,23 +1,28 @@
-arXiv submission metadata -- AgenticLS-derived version with leakage experiments
-Prepared 2026-09-28. Plain text; arXiv metadata fields do not render LaTeX.
+arXiv submission metadata -- CLA leakage self-audit
+Regenerated 2026-12-22 from the built PDF. Plain text; arXiv metadata fields
+do not render LaTeX, so nothing below contains a macro.
+
+Every field here was taken from paper/agenticls/main_arxiv.pdf as built, not
+retyped. The abstract is the rendered abstract with two typographic repairs:
+"multi-omics" restored (pdftotext drops the hyphen at a line break) and the
+en-dash written as "--".
 
 ===========================================================================
 NEW PAPER OR REPLACEMENT?
 ===========================================================================
 
-If the 14-page preprint (paper/main.tex, paper/arxiv-metadata.txt) is already
-on arXiv, submit this as a REPLACEMENT of that paper (a new version), not as a
-new paper. It is the same work, condensed, with new experiments. Two arXiv
-papers with overlapping content would be flagged. Use the "comments" text
-below and say in the replacement's comments what changed.
+NEW PAPER, version 1. Nothing from this project has been posted to arXiv yet
+(confirmed with the corresponding author). The 14-page preprint at
+paper/main.tex was prepared but never submitted, so there is nothing to
+replace and no overlap to declare.
 
-If nothing has been posted yet, submit this as the first version.
+Do not submit both this and the 14-page preprint. This is the version to post.
 
 ===========================================================================
 TITLE
 ===========================================================================
 
-A Permutation-Validated AUC of 1.000 Was Target Leakage: Auditing the Checks a Discovery Pipeline Runs on Itself
+CLA: A Local Multi-Omics Discovery Pipeline, and the Target Leakage Behind Its Permutation-Validated AUC of 1.000
 
 ===========================================================================
 AUTHORS
@@ -25,62 +30,75 @@ AUTHORS
 
 Aadarsh Sivaraman, Pranav Gadde, Pratayanch Sav, Naga Mudda, Krithik Mudda
 
+  arXiv's author field takes affiliations in parentheses after each name if
+  you want them. The paper itself carries:
+    Aadarsh Sivaraman, Pranav Gadde, Pratayanch Sav, Naga Mudda
+      -- Illinois Mathematics and Science Academy, Aurora, Illinois, USA
+    Krithik Mudda
+      -- Neuqua Valley High School, Naperville, Illinois, USA
+  Corresponding: asivaraman@imsa.edu
+
 ===========================================================================
-ABSTRACT  (1549 characters; arXiv limit is 1920)
+ABSTRACT  (1914 characters; arXiv limit is 1920)
 ===========================================================================
 
-Agentic discovery pipelines increasingly validate their own results, and the 
-checks they reach for are resampling diagnostics. We report a case where 
-those diagnostics certified a result that was entirely an artifact, and we 
-test what would have caught it. The Calabrian Longevity Agent (CLA) is a 
-fully local pipeline coupling multi-omics feature fusion and a 
-gradient-boosting classifier with a retrieval-augmented, on-device language 
-model. All data in this paper are synthetic: every number was computed on 
-cohorts produced by seeded generators, not on human data. On a 23-sample task 
-the classifier reached a cross-validated AUC of 1.000, confirmed by 20 
-repeated CVs, 50 repeated holdouts, and a permutation test (p = 0.0099) -- 
-and that AUC was entirely target leakage: two features are functions of the 
-group label plus noise and each alone separates the classes perfectly. We 
-then (i) re-execute the pipeline, which reproduces every reported classifier 
-value except the permutation null; (ii) show that removing the obvious leak 
-is not enough (a second route through the data generator keeps the AUC at 
-1.000, and only the unleaked features fall to chance, 0.47); (iii) sweep 
-leakage strength in a matched simulation, where the permutation test 
-validates 63 of 120 leaked replicates and a single-feature screen misses 16 
-of those 63; and (iv) run an 85-line static label-flow check that flags every 
-leak route the manual audit found. For agentic pipelines, the verification 
-step must inspect how features were built, not only resample them.
+Discovery pipelines increasingly validate their own results, and the
+checks they reach for are resampling diagnostics. We report a case where
+those diagnostics certified a result that was entirely an artifact, and
+we test what would have caught it. The Calabrian Longevity Agent (CLA)
+is a fully local pipeline coupling multi-omics feature fusion and a
+gradient-boosting classifier with a retrieval-augmented, on-device
+language model. All data in this paper are synthetic: every number was
+computed on cohorts produced by seeded generators, not human data, and
+the pipeline is scripted: no LLM agent ran at any stage of the work
+reported here. On a 23-sample task the classifier reached a
+cross-validated AUC of 1.000, confirmed by 20 repeated CVs, 50 repeated
+holdouts, and a permutation test (p = 0.0099) -- and that AUC was
+entirely target leakage: two features are functions of the group label
+plus noise and each alone separates the classes perfectly. We then (i)
+re-execute the pipeline, which reproduces every reported classifier
+value exactly; (ii) show that removing the obvious leak is not enough,
+since a second route through the data generator keeps the AUC at 1.000;
+(iii) find that the failure is one of scope rather than of resampling,
+because the pipeline permutes the label after building the features --
+permuting it one stage earlier lifts the null from 0.493 to 0.901 and
+the test stops rejecting, exposing the analysis-code leak, while the
+generator-side route survives that test unchanged; (iv) calibrate a
+single-feature screen, which cannot fire reliably on modest-looking
+leaks; and (v) run a 99-line static label-flow check that finds both
+routes the manual audit found. A reviewer then found a third,
+preprocessing route that neither catches. Whether a pipeline is scripted
+or agent-driven, verification has to ask how the features were built and
+at which stage its own checks resample.
 
 ===========================================================================
 COMMENTS
 ===========================================================================
 
-9 pages, 3 figures, 4 tables. All reported results were computed on synthetic data generated by seeded code, not on human data. An earlier two-page version was accepted as a poster abstract at ACM BCB 2026 but was not presented and does not appear in the proceedings.
+14 pages, 3 figures, 5 tables (plus an unnumbered artifact index in the appendix). All reported results were computed on synthetic data generated by seeded code, not on human data. An earlier two-page version was accepted as a poster abstract at ACM BCB 2026 but was not presented and does not appear in the proceedings. Code and data: https://github.com/aadu2324/calabrian-longevity-agent
 
-  If replacing the 14-page preprint, append:
-  "v2: condensed; adds re-execution under pinned dependencies, a feature
-  ablation, a leakage-strength simulation, and a static label-flow check."
-
-  If the paper was submitted to the AgenticLS workshop, you may append:
-  "Submitted to the NeurIPS 2026 Workshop on Agentic AI for Biological
-  Discovery (AgenticLS)." Only write "accepted" once the decision is in.
+  Do not add a venue line until a decision is in, and never write "accepted"
+  before then.
 
 ===========================================================================
 CATEGORIES
 ===========================================================================
 
-Primary:     cs.LG   (Machine Learning)
+Primary:     cs.LG    (Machine Learning)
 Cross-list:  q-bio.QM (Quantitative Methods)
-Optional:    cs.AI   -- the new framing is about verification in agentic
-             pipelines, which fits cs.AI. Skip cs.CL / cs.IR: the paper
-             still does not evaluate retrieval or generation.
+Consider:    cs.SE    -- the static label-flow check (E3) is a software
+             engineering contribution in kind, and the nearest prior work
+             (Yang et al., ASE 2022) is cs.SE. Add it only if you want
+             software-engineering readers; it is not required.
+
+  Skip cs.CL and cs.IR: the paper still does not evaluate retrieval or
+  generation, and says so in Limitations.
 
 ===========================================================================
 LICENCE
 ===========================================================================
 
-CC BY 4.0, as chosen for the earlier preprint. If this is a replacement, the
-licence of the existing paper applies and cannot be changed.
+CC BY 4.0.
 
 ===========================================================================
 FILES TO UPLOAD
@@ -88,13 +106,36 @@ FILES TO UPLOAD
 
 Upload the single file:  paper/agenticls/arxiv-submission.tar.gz
 
-  main.tex, main.bbl, arxiv_front.tex, neurips_2026.sty, figures/*.pdf
+It contains exactly:
+  main.tex, main.bbl, arxiv_front.tex, neurips_2026.sty,
+  figures/workflow.pdf, figures/shap_mean_abs.pdf,
+  figures/permutation_null.pdf, figures/e2_sweep.pdf
+
+Do NOT upload main_arxiv.pdf. A PDF in the upload makes arXiv skip the TeX
+build and post your PDF instead.
 
 Rebuild after any edit:
-  TECTONIC=/path/to/tectonic bash paper/agenticls/make_arxiv_tarball.sh
+  python paper/agenticls/make_arxiv_tarball.py
 
-The build is tested with tectonic (XeTeX); arXiv uses pdflatex. Before you
-click submit, open arXiv's generated PDF preview and check the citations,
-the figures and the page count against paper/agenticls/main_arxiv.pdf.
-Do not upload main_arxiv.pdf itself: a PDF in the upload makes arXiv skip
-the TeX build.
+That script stages a named copy (it flips \anontrue to \anonfalse and fails if
+the flip does not take), runs bibtex once to produce main.bbl, inlines the
+bibliography because arXiv never runs bibtex, then extracts the tarball into a
+clean temporary directory and compiles it three times with pdflatex only. It
+fails on a missing main.bbl, a leaked references.bib, an unloaded figure, or
+any undefined citation or reference after the final pass.
+
+Last verified build: 14 pages, no LaTeX warnings, 26 citations resolved,
+all four figure files loaded.
+
+===========================================================================
+BEFORE YOU CLICK SUBMIT
+===========================================================================
+
+1. Run  python paper/agenticls/verify_paper.py  -- 110 checks that re-derive
+   every citation and headline number from main.tex, references.bib,
+   main.bbl and the result JSONs. It must print ALL CHECKS PASS.
+2. Open arXiv's own generated PDF preview and compare it against
+   paper/agenticls/main_arxiv.pdf: page count, the four figures, the
+   bibliography, and that the authors are named (not "Anonymous").
+3. Confirm the licence selection is CC BY 4.0 before finalising; arXiv will
+   not let you change it afterwards.

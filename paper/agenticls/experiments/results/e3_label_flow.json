@@ -1,4 +1,22 @@
 {
+  "environment": {
+    "recorded_at_utc": "2026-12-24T00:59:37+00:00",
+    "python": "3.12.7",
+    "python_implementation": "CPython",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "packages": {
+      "numpy": "1.26.4",
+      "pandas": "2.2.3",
+      "scipy": "1.16.0",
+      "scikit-learn": "1.8.0",
+      "statsmodels": "0.14.6",
+      "shap": "0.51.0",
+      "joblib": "1.4.2",
+      "xgboost": "3.1.2"
+    },
+    "git_commit": "4f2f1ff484d16a719a6a5d72fe25d0aa17f4ab50",
+    "git_dirty": true
+  },
   "files_scanned": 16,
   "findings": [
     {

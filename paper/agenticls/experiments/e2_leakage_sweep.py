@@ -9,6 +9,8 @@ is the point. For each delta we run R replicates and record:
   - whether a single-feature screen (max single-feature AUC >= 0.95) fires.
 """
 import json
+import os
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -17,10 +19,22 @@ from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import StratifiedKFold, cross_val_predict
 
-OUT = Path(__file__).parent / "results" / "e2_leakage_sweep.json"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _env import capture_environment  # noqa: E402
+
+# Resolution is overridable so a higher-resolution run can be produced without
+# overwriting the committed artifact the paper's table cites. The suffix must
+# cover EVERY overridable parameter: keying it on n_perm alone let a run with
+# only E2_REPLICATES changed write to the default path and clobber that file.
+N_PERM_ENV = int(os.environ.get("E2_N_PERM", "100"))
+REPLICATES_ENV = int(os.environ.get("E2_REPLICATES", "20"))
+_parts = ([] if N_PERM_ENV == 100 else [f"b{N_PERM_ENV}"]) + \
+         ([] if REPLICATES_ENV == 20 else [f"r{REPLICATES_ENV}"])
+_suffix = ("_" + "_".join(_parts)) if _parts else ""
+OUT = Path(__file__).parent / "results" / f"e2_leakage_sweep{_suffix}.json"
 DELTAS = [0.0, 0.5, 1.0, 1.5, 2.0, 2.75, 4.0]
-REPLICATES = 20
-N_PERM = 100
+REPLICATES = REPLICATES_ENV
+N_PERM = N_PERM_ENV
 N_NOISE = 5
 SCREEN_THRESHOLD = 0.95
 ALPHA = 0.05
@@ -73,6 +87,7 @@ def main():
         })
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps({
+        "environment": capture_environment(),
         "config": {"deltas": DELTAS, "replicates": REPLICATES, "n_perm": N_PERM, "n_noise": N_NOISE,
                    "screen_threshold": SCREEN_THRESHOLD, "alpha": ALPHA, "n": 23},
         "summary": summary, "joint": joint_counts(rows), "replicates": rows}, indent=2))

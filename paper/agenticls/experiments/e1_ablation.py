@@ -18,7 +18,9 @@ from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import StratifiedKFold, StratifiedShuffleSplit, cross_val_predict
 from sklearn.preprocessing import LabelEncoder
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, ".")
+from _env import capture_environment  # noqa: E402
 from src.analysis.microbiome_analysis import integrated_longevity_score  # noqa: E402
 
 OUT = Path(__file__).parent / "results" / "e1_ablation.json"
@@ -78,13 +80,16 @@ def main():
     for key in exact_keys:
         if not np.isclose(full[key], published[key], atol=1e-9):
             raise SystemExit(f"Replication failed on {key}: {full[key]} vs {published[key]}")
-    # The committed permutation null does not re-execute bit-for-bit (the
-    # outputs/ directory mixes runs of two entry points); record the gap.
+    # Record the committed permutation null alongside the re-executed one. On
+    # the environment now captured in this file they agree exactly; an earlier
+    # run on an unrecorded host did not, so the comparison stays in the output.
     results["replication_check"] = {
         "exact_match": list(exact_keys),
         "perm_auc_mean": {"rerun": full["perm_auc_mean"], "committed": published["perm_auc_mean"]},
         "perm_auc_std": {"rerun": full["perm_auc_std"], "committed": published["perm_auc_std"]},
     }
+
+    results["environment"] = capture_environment()
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(results, indent=2))

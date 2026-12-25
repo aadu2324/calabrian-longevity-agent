@@ -4,14 +4,24 @@ Intraprocedural taint analysis over the Python AST. A value is tainted if it
 reads a label: a name in LABEL_NAMES, or a subscript/attribute whose key is a
 label column (e.g. df["group"], df.group). Taint propagates through assignment
 and for-loop targets. A finding is a write of a tainted value into a data column
-or record field (df["x"] = ..., row["x"] = ..., {"x": ...}) whose key is not
-itself a label column. Findings are printed for manual classification.
+or record field (df["x"] = ..., row["x"] = ...) whose key is not itself a
+label column, or into a dict literal ON THE RIGHT-HAND SIDE OF AN ASSIGNMENT
+({"x": ...}). A dict literal built inside a call argument, as in
+out.append({"x": enc[g]}), is NOT inspected -- E6 found this blind spot by
+testing the checker on patterns it was not written against, and it is reported
+rather than patched, because the committed finding set in this paper's results
+was produced by the checker as it stands. Findings are printed for manual
+classification.
 
 Run from the pipeline repository root:  python ../paper/agenticls/experiments/e3_label_flow.py
 """
 import ast
 import json
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _env import capture_environment  # noqa: E402
 
 LABEL_NAMES = {"group", "groups", "age_group", "label", "labels", "y"}
 LABEL_KEYS = {"group", "age_group", "label"}
@@ -67,15 +77,19 @@ def main():
     files = sorted(Path("src").rglob("*.py")) + sorted(Path(".").glob("run_*.py"))
     findings = []
     for f in files:
-        tree = ast.parse(f.read_text(), filename=str(f))
+        # encoding is explicit: Path.read_text() defaults to the locale codec,
+        # which cannot decode this repository's UTF-8 sources on a cp1252 host.
+        tree = ast.parse(f.read_text(encoding="utf-8"), filename=str(f))
         for fn in (n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.Module))):
             if isinstance(fn, ast.Module):
                 fn = ast.FunctionDef(name="<module>", args=None, body=[
                     s for s in tree.body if not isinstance(s, (ast.FunctionDef, ast.ClassDef))],
                     decorator_list=[], lineno=1)
-            findings.extend(scan_function(fn, str(f)))
+            # as_posix() keeps findings host-independent: str() emits backslashes
+            # on Windows, which makes the artifact differ from run to run by OS.
+            findings.extend(scan_function(fn, f.as_posix()))
     unique = {(x["file"], x["line"], x["column"]): x for x in findings}
-    result = {"files_scanned": len(files), "findings": list(unique.values())}
+    result = {"environment": capture_environment(), "files_scanned": len(files), "findings": list(unique.values())}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(result, indent=2))
     print(json.dumps(result, indent=2))

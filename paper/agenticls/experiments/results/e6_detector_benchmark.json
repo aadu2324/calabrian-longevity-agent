@@ -1,0 +1,191 @@
+{
+  "experiment": "E6: E3's checker on published leak-pattern classes",
+  "circularity": "cases written from the published taxonomy, not from the audited repository; checker imported unmodified. The case author knew the checker, so this bounds behaviour on named pattern classes and is not a held-out repository evaluation.",
+  "counts": {
+    "true_positive": 5,
+    "false_negative": 4,
+    "false_positive": 1,
+    "true_negative": 4
+  },
+  "precision": 0.8333333333333334,
+  "recall": 0.5555555555555556,
+  "missed_categories": [
+    "L1 feature from label",
+    "L1 feature from label, across methods",
+    "L3 preprocessing on train and test",
+    "L4 duplicates in train and test"
+  ],
+  "false_positive_cases": [
+    "count_into_summary_dict"
+  ],
+  "expectation_surprises": [
+    {
+      "case": "loop_into_record",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "case": "via_file_roundtrip",
+      "expected": false,
+      "actual": true
+    }
+  ],
+  "cases": [
+    {
+      "case": "lookup_map",
+      "category": "L1 no independent test set / feature from label",
+      "is_leak": true,
+      "expected_detected": true,
+      "detected": true,
+      "n_findings": 1,
+      "columns": [
+        "risk_score"
+      ]
+    },
+    {
+      "case": "arithmetic_on_label",
+      "category": "L1 feature from label",
+      "is_leak": true,
+      "expected_detected": true,
+      "detected": true,
+      "n_findings": 1,
+      "columns": [
+        "marker"
+      ]
+    },
+    {
+      "case": "loop_into_record",
+      "category": "L1 feature from label",
+      "is_leak": true,
+      "expected_detected": true,
+      "detected": false,
+      "n_findings": 0,
+      "columns": []
+    },
+    {
+      "case": "bare_label_name",
+      "category": "L1 feature from label",
+      "is_leak": true,
+      "expected_detected": true,
+      "detected": true,
+      "n_findings": 1,
+      "columns": [
+        "signal"
+      ]
+    },
+    {
+      "case": "intraprocedural_hop",
+      "category": "L1 feature from label, one local hop",
+      "is_leak": true,
+      "expected_detected": true,
+      "detected": true,
+      "n_findings": 1,
+      "columns": [
+        "feature"
+      ]
+    },
+    {
+      "case": "via_instance_attribute",
+      "category": "L1 feature from label, across methods",
+      "is_leak": true,
+      "expected_detected": false,
+      "detected": false,
+      "n_findings": 0,
+      "columns": []
+    },
+    {
+      "case": "via_file_roundtrip",
+      "category": "L2 leakage in data generation",
+      "is_leak": true,
+      "expected_detected": false,
+      "detected": true,
+      "n_findings": 1,
+      "columns": [
+        "aux"
+      ]
+    },
+    {
+      "case": "preprocessing_on_full_data",
+      "category": "L3 preprocessing on train and test",
+      "is_leak": true,
+      "expected_detected": false,
+      "detected": false,
+      "n_findings": 0,
+      "columns": []
+    },
+    {
+      "case": "duplicate_rows_across_split",
+      "category": "L4 duplicates in train and test",
+      "is_leak": true,
+      "expected_detected": false,
+      "detected": false,
+      "n_findings": 0,
+      "columns": []
+    },
+    {
+      "case": "stratified_split",
+      "category": "legitimate: splitting",
+      "is_leak": false,
+      "expected_detected": false,
+      "detected": false,
+      "n_findings": 0,
+      "columns": []
+    },
+    {
+      "case": "metric_computation",
+      "category": "legitimate: evaluation",
+      "is_leak": false,
+      "expected_detected": false,
+      "detected": false,
+      "n_findings": 0,
+      "columns": []
+    },
+    {
+      "case": "groupby_summary",
+      "category": "legitimate: descriptive statistics",
+      "is_leak": false,
+      "expected_detected": false,
+      "detected": false,
+      "n_findings": 0,
+      "columns": []
+    },
+    {
+      "case": "plot_coloured_by_group",
+      "category": "legitimate: visualisation",
+      "is_leak": false,
+      "expected_detected": false,
+      "detected": false,
+      "n_findings": 0,
+      "columns": []
+    },
+    {
+      "case": "count_into_summary_dict",
+      "category": "legitimate: descriptive statistics",
+      "is_leak": false,
+      "expected_detected": true,
+      "detected": true,
+      "n_findings": 1,
+      "columns": [
+        "n_cases"
+      ]
+    }
+  ],
+  "environment": {
+    "recorded_at_utc": "2026-12-24T00:58:07+00:00",
+    "python": "3.12.7",
+    "python_implementation": "CPython",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "packages": {
+      "numpy": "1.26.4",
+      "pandas": "2.2.3",
+      "scipy": "1.16.0",
+      "scikit-learn": "1.8.0",
+      "statsmodels": "0.14.6",
+      "shap": "0.51.0",
+      "joblib": "1.4.2",
+      "xgboost": "3.1.2"
+    },
+    "git_commit": "4f2f1ff484d16a719a6a5d72fe25d0aa17f4ab50",
+    "git_dirty": true
+  }
+}
