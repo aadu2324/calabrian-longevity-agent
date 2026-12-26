@@ -106,11 +106,24 @@ check("E3 no longer states 16 as the src/ file count",
 check(f"E3 findings count {len(e3['findings'])} stated in text",
       f"it reports {len(e3['findings'])} findings" in tex)
 
-# E3 line count claim must equal the real file length
+# E3 line count claim must equal the real file length.
+#
+# The earlier version of this block only checked that the right number appeared
+# somewhere and that one known-stale value ("85-line") did not. That is the
+# paper's own thesis turned on the verifier: a check is only as wide as what it
+# re-reads. It passed while the related-work paragraph still said "93 lines",
+# because that number is written with a space rather than a hyphen and so
+# matched neither pattern. Enumerate every line-count claim in the paper
+# instead, in either form, and require all of them to equal the real length.
 e3_lines = len((PAPER / "experiments" / "e3_label_flow.py").read_text(encoding="utf-8").splitlines())
-check(f"E3 line-count claim matches file ({e3_lines} lines)",
-      f"{e3_lines}-line" in tex, f"file has {e3_lines} lines")
-check("no stale 85-line claim", "85-line" not in tex)
+claimed_lines = [int(n) for n in re.findall(r"(\d+)[-\s]lines?\b", tex)]
+check(f"the paper states a line count for the checker ({e3_lines} lines)",
+      bool(claimed_lines), f"{len(claimed_lines)} claims found")
+wrong_lines = sorted({n for n in claimed_lines if n != e3_lines})
+check("every line-count claim in the paper matches the real file length",
+      not wrong_lines,
+      f"file has {e3_lines}; paper also claims " + ", ".join(map(str, wrong_lines))
+      if wrong_lines else f"{len(claimed_lines)} claims, all {e3_lines}")
 
 # E1 table cells must match the artifact to 3 dp
 def r3(x):
