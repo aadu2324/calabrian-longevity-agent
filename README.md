@@ -26,7 +26,10 @@ significant (p = 0.17, 100 permutations).
   them.
 - **Conference status.** That two-page version was accepted as a poster
   abstract at ACM BCB 2026. It was not presented and does not appear in the
-  proceedings.
+  proceedings. No formal withdrawal was filed, because the abstract was
+  never published -- only accepted. What is withdrawn here is its data
+  attributions and the inference resting on them, not the abstract's
+  acceptance.
 - **No LLM agent ran at any stage.** The pipeline is scripted end to end. The
   paper is a self-audit of scripted code, not an agentic-discovery result.
 
@@ -68,6 +71,26 @@ python paper/agenticls/verify_paper.py
 
 ## Status
 
-The paper is a preprint; nothing here is peer-reviewed beyond the withdrawn
-poster abstract noted above. No licence has been chosen yet, so default
-copyright applies.
+The paper is a preprint. Nothing here is peer-reviewed except the two-page
+poster abstract noted above, which was accepted and never published; its
+data attributions are withdrawn, its acceptance was not.
+
+## Licence
+
+Dual-licensed, because this repository holds two different kinds of work.
+
+- **Code: MIT** ([`LICENSE`](LICENSE)). Every source file in the tree: the
+  pipeline under `calabrian-longevity-agent/`, and the experiments, figure
+  scripts and verifier under `paper/agenticls/`.
+- **The paper, its figures and the result records: CC BY 4.0**
+  ([`LICENSE-CC-BY-4.0.txt`](LICENSE-CC-BY-4.0.txt)). The LaTeX sources,
+  bibliography, compiled PDFs, figures and tables under `paper/`; the JSON and
+  CSV result files the paper cites; and the Markdown documentation here.
+
+Attribution for the CC BY 4.0 material: Sivaraman, Gadde, Sav, Mudda and Mudda,
+*CLA: A Local Multi-Omics Discovery Pipeline, and the Target Leakage Behind
+Its Permutation-Validated AUC of 1.000*, 2026.
+
+The paper argues that a defect of this kind is only visible to someone who
+reads the code, so the code is licensed to be read, run and reused without
+asking.

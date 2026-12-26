@@ -79,7 +79,8 @@ PRIOR VERSION / DUAL SUBMISSION (only if the form asks)
 ===========================================================================
 
 An earlier two-page abstract of this work was accepted as a poster at a 2026
-conference but was never presented or published in its proceedings. A longer
+conference but was never presented or published in its proceedings, and no
+formal withdrawal was filed. A longer
 preprint is posted, or will be posted, on arXiv. This workshop is non-archival
 and permits dual submission; the work has not appeared at NeurIPS, ICML, or
 ICLR.

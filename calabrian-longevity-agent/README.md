@@ -13,7 +13,8 @@
 > 2. **The classifier AUC is a target-leakage artifact, not a result.** Two of
 >    the six features are computed from the group label.
 > 3. **The poster abstract was accepted but never presented**, and does not
->    appear in the ACM BCB 2026 proceedings.
+>    appear in the ACM BCB 2026 proceedings. No formal withdrawal was
+>    filed; it was never published.
 
 A privacy-preserving, on-device longevity research pipeline. Written for an
 ACM BCB 2026 poster submission; see correction 3 above for what became of it.
