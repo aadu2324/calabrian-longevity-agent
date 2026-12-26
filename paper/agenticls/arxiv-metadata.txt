@@ -1,5 +1,6 @@
 arXiv submission metadata -- CLA leakage self-audit
-Regenerated 2026-12-22 from the built PDF. Plain text; arXiv metadata fields
+Regenerated 2026-12-22 from the built PDF; every field re-verified against
+the rebuilt PDF and tarball on 2026-12-25. Plain text; arXiv metadata fields
 do not render LaTeX, so nothing below contains a macro.
 
 Every field here was taken from paper/agenticls/main_arxiv.pdf as built, not
@@ -125,14 +126,16 @@ clean temporary directory and compiles it three times with pdflatex only. It
 fails on a missing main.bbl, a leaked references.bib, an unloaded figure, or
 any undefined citation or reference after the final pass.
 
-Last verified build: 14 pages, no LaTeX warnings, 26 citations resolved,
-all four figure files loaded.
+Last verified build (2026-12-25): 14 pages, 0 LaTeX warnings, 0 undefined
+references or citations, 0 overfull boxes, 26 citations resolved, all four
+figure files loaded. Twelve underfull boxes remain; those are stretched lines,
+not layout errors.
 
 ===========================================================================
 BEFORE YOU CLICK SUBMIT
 ===========================================================================
 
-1. Run  python paper/agenticls/verify_paper.py  -- 110 checks that re-derive
+1. Run  python paper/agenticls/verify_paper.py  -- 127 checks that re-derive
    every citation and headline number from main.tex, references.bib,
    main.bbl and the result JSONs. It must print ALL CHECKS PASS.
 2. Open arXiv's own generated PDF preview and compare it against

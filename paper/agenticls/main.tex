@@ -967,6 +967,10 @@ one JSON file of the same stem into its \texttt{results/} subdirectory.
 
 \begin{center}
 \scriptsize
+% Scaled to the text block: the paths are given in full on purpose (the
+% lead-in promises they resolve as written, and verify_paper.py checks
+% each one exists), so the table is fitted rather than the paths cut.
+\resizebox{\linewidth}{!}{%
 \begin{tabular}{@{}ll@{}}
 \toprule
 \textbf{File} & \textbf{Supplies} \\
@@ -996,7 +1000,7 @@ one JSON file of the same stem into its \texttt{results/} subdirectory.
 \texttt{paper/agenticls/experiments/\_env.py} & Environment capture, recorded in every result \\
 \texttt{paper/agenticls/verify\_paper.py} & Re-derives every number and citation in this paper \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{center}
 
 \paragraph{Experiment settings.}
